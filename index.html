@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Logo</title>
+    <title>Robotic Arm - Digital Twin</title>
 
     <!--Link CSS, JS and WebGL--> 
     <script type="text/javascript" src="Common/flatten.js"></script>
@@ -40,4 +40,20 @@
         }
     </script>
 </head>
+<body>
+    <div class="controls">
+        <h3>Robotic Arm Controls</h3>
+        <div class="slider-container">
+            <label for="baseSlider">Base Rotate:</label>
+            <input type="range" id="baseSlider" min="-180" max="180" step="1" value="0">
+        </div>
+        <div class="slider-container">
+            <label for="lowerSlider">Lower Arm:</label>
+            <input type="range" id="lowerSlider" min="-90" max="90" step="1" value="0">
+        </div>
+    </div>
+    <canvas id="gl-canvas" width="512" height="512">
+        Oops ... your browser doesn't support the HTML5 canvas element
+    </canvas>
+</body>
 </html>

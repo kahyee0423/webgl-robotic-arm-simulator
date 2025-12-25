@@ -81,32 +81,6 @@ function configWebGL() {
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
 }
 
-function drawBase() {
-    modelViewMatrix = mult(modelViewMatrix, rotate(theta.base, [0, 1, 0]));
-    pushMatrix(); // Save state (the center of rotation)
-    
-    var instanceMatrix = mult(modelViewMatrix, scalem(BASE_WIDTH, BASE_HEIGHT, BASE_WIDTH));
-    
-    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length); // Draw all points
-
-    popMatrix(); 
-}
-
-function drawLowerArm() {
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, BASE_HEIGHT/2, 0.0));
-    modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerArm, [0, 0, 1]));
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT/2, 0.0));
-    pushMatrix(); // Save state
-    
-    var instanceMatrix = mult(modelViewMatrix, scalem(LOWER_ARM_WIDTH, LOWER_ARM_HEIGHT, LOWER_ARM_WIDTH));
-
-    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length);
-
-    popMatrix();
-}
-
 function generateGeometry() {
     colorCube();
 }
@@ -193,4 +167,30 @@ function render() {
 
     drawBase();
     drawLowerArm();
+}
+
+function drawBase() {
+    modelViewMatrix = mult(modelViewMatrix, rotate(theta.base, [0, 1, 0]));
+    pushMatrix(); // Save state (the center of rotation)
+    
+    var instanceMatrix = mult(modelViewMatrix, scalem(BASE_WIDTH, BASE_HEIGHT, BASE_WIDTH));
+    
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
+    gl.drawArrays(gl.TRIANGLES, 0, points.length); // Draw all points
+
+    popMatrix(); 
+}
+
+function drawLowerArm() {
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, BASE_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerArm, [0, 0, 1]));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT/2, 0.0));
+    pushMatrix(); // Save state
+    
+    var instanceMatrix = mult(modelViewMatrix, scalem(LOWER_ARM_WIDTH, LOWER_ARM_HEIGHT, LOWER_ARM_WIDTH));
+
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
+    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+
+    popMatrix();
 }

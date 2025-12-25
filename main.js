@@ -27,25 +27,6 @@ window.onload = function init() {
     render();
 };
 
-function getUIElement() {
-    var baseSlider = document.getElementById("baseSlider");
-    var lowerSlider = document.getElementById("lowerSlider");
-
-    if(baseSlider) {
-        baseSlider.oninput = function(event) {
-            theta.base = event.target.value;
-            render(); 
-        };
-    }
-    
-    if(lowerSlider) {
-        lowerSlider.oninput = function(event) {
-            theta.lowerArm = event.target.value;
-            render(); 
-        };
-    }
-}
-
 function configWebGL() {
     canvas = document.getElementById("gl-canvas");
     gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
@@ -79,6 +60,25 @@ function configWebGL() {
 
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
+}
+
+function getUIElement() {
+    var baseSlider = document.getElementById("baseSlider");
+    var lowerSlider = document.getElementById("lowerSlider");
+
+    if(baseSlider) {
+        baseSlider.oninput = function(event) {
+            theta.base = event.target.value;
+            render(); 
+        };
+    }
+    
+    if(lowerSlider) {
+        lowerSlider.oninput = function(event) {
+            theta.lowerArm = event.target.value;
+            render(); 
+        };
+    }
 }
 
 function generateGeometry() {

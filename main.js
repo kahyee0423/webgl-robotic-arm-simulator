@@ -200,21 +200,6 @@ function popMatrix() {
     modelViewMatrix = modelViewStack.pop();
 }
 
-function render() {
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-    projectionMatrix = ortho(-20, 20, -10, 20, -20, 20);
-    //projectionMatrix = ortho(-12, 12, -16, 16, -12, 12);
-
-    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
-
-    modelViewMatrix = mat4();
-
-    drawBase();
-    drawLowerArm();
-    drawUpperArm();
-}
-
 function drawBase() {
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.base, [0, 1, 0]));
     pushMatrix(); // Save state (the center of rotation)
@@ -314,4 +299,19 @@ function drawUpperFinger(rotateDirection){
     gl.drawArrays(gl.TRIANGLES, 0, points.length);
 
     popMatrix();
+}
+
+function render() {
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    projectionMatrix = ortho(-20, 20, -10, 20, -20, 20);
+    //projectionMatrix = ortho(-12, 12, -16, 16, -12, 12);
+
+    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
+
+    modelViewMatrix = mat4();
+
+    drawBase();
+    drawLowerArm();
+    drawUpperArm();
 }

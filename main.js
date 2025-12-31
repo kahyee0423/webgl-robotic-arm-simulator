@@ -48,6 +48,8 @@ var objectInfo = {
     depth: 2.0
 };
 
+var targetPosition = vec3(-14.0, -2.0, 0.0); // Default drop target
+
 var isAnimating = false;
 
 
@@ -58,6 +60,26 @@ function configWebGL() {
         alert("WebGL not supported");
         return;
     }
+
+    canvas.addEventListener("mousedown", function (event) {
+        var rect = canvas.getBoundingClientRect();
+        var x = event.clientX - rect.left;
+        var y = event.clientY - rect.top;
+
+        // Canvas is 512x512
+        // Ortho is -20 to 20
+        // x_world = (x / 512) * 40 - 20
+        var tX = (x / 512) * 40 - 20;
+
+        // Set target X. Keep Y at floor (-2).
+        targetPosition = vec3(tX, -2.0, 0.0);
+
+        // Sync slider
+        var targetSlider = document.getElementById("targetSlider");
+        if (targetSlider) targetSlider.value = tX;
+
+        render();
+    });
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(1.0, 1.0, 1.0, 1.0);
@@ -131,6 +153,14 @@ function getUIElement() {
     if (upperFingerSlider) {
         upperFingerSlider.oninput = function (event) {
             theta.upperFinger = event.target.value;
+            render();
+        };
+    }
+
+    var targetSlider = document.getElementById("targetSlider");
+    if (targetSlider) {
+        targetSlider.oninput = function (event) {
+            targetPosition[0] = event.target.value;
             render();
         };
     }
@@ -364,6 +394,99 @@ function drawObjectHeld() {
     popMatrix();
 }
 
+function drawTarget() {
+    pushMatrix();
+    // Shadow style: Flat, dark grey
+
+    // Override color to Grey
+    var vColor = gl.getAttribLocation(program, "vColor");
+    gl.disableVertexAttribArray(vColor);
+    gl.vertexAttrib4fv(vColor, [0.3, 0.3, 0.3, 1.0]);
+
+    modelViewMatrix = mult(modelViewMatrix, translate(targetPosition[0], -2.01, targetPosition[2])); // Slightly above floor of -2.0
+    var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, 0.1, objectInfo.depth));
+
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
+    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+
+    // Re-enable vertex attribute array for color for subsequent draws
+    gl.enableVertexAttribArray(vColor);
+    popMatrix();
+}
+
+function solveIK(targetX, targetY) {
+    // 2-Link Planar IK
+    // Shoulder Pivot at World (0, 1.0, 0) -> Base Height/2
+    var pivotY = 1.0;
+    var dy = targetY - pivotY;
+    var dx = Math.abs(targetX); // Working in 2D plane
+
+    // Lengths
+    var L1 = 6.0; // Lower Arm Height
+    var L2 = 7.0; // Upper Arm (6) + part of gripper offset to object center?
+    // Object center is -2.0. Base is 0. 
+    // If arm is straight down: Shoulder(1) -> Elbow(-5) -> Wrist(-11).
+    // Reach is around 12-14?
+    // Let's deduce L2 from a known configuration or tweak.
+    // Visual check: Upper(6) + Gripper(1) + Finger/Hold(2.5) ~ 9.5?
+    // Let's try L2 = 9.0 (Calculated: 3+3+0.5+2.5 = 9.0)
+    L2 = 9.0;
+
+    var r = Math.sqrt(dx * dx + dy * dy);
+
+    // Check reach
+    if (r > L1 + L2) r = L1 + L2 - 0.01;
+
+    // Alpha: Angle of vector to target
+    var alpha = Math.atan2(dy, dx); // radians
+
+    // Cosine Rule
+    // r^2 = L1^2 + L2^2 - 2*L1*L2*cos(angle_elbow)
+    // cos_elbow = (L1^2 + L2^2 - r^2) / (2*L1*L2)
+    var cos_elbow = (L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2);
+    if (cos_elbow > 1) cos_elbow = 1;
+    if (cos_elbow < -1) cos_elbow = -1;
+
+    var elbow_rad = Math.acos(cos_elbow); // Angle *inside* triangle at elbow
+
+    // Shoulder angle components
+    // L2^2 = L1^2 + r^2 - 2*L1*r*cos(beta)
+    var cos_beta = (L1 * L1 + r * r - L2 * L2) / (2 * L1 * r);
+    if (cos_beta > 1) cos_beta = 1;
+    if (cos_beta < -1) cos_beta = -1;
+    var beta = Math.acos(cos_beta);
+
+    var shoulder_rad = alpha + beta; // Elbow UP configuration
+    // Our arm: 0 deg is upright (Y-axis)? Or horizontal?
+    // In drawLowerArm: rotate(theta.lowerArm).
+    // Initial (0,0,0): Arm is Straight Up?
+    // Let's check: drawLowerArm translate(0,1,0), rotate(0), draw(0,3,0). It goes UP.
+    // So 0 degrees is UP (+Y).
+    // atan2(dy, dx) gives angle from +X.
+    // So if target is (10, 0), angle is 0.
+    // We want angle from +Y (90 deg).
+    // So theta_shoulder = 90 - (shoulder_rad * 180 / PI).
+    // Or rather: (PI/2 - shoulder_rad)
+
+    var theta1 = (Math.PI / 2 - shoulder_rad) * (180 / Math.PI);
+
+    // Elbow angle:
+    // Relative to Lower Arm.
+    // Inside angle is elbow_rad.
+    // If arm straight, angle is 0.
+    // In our model, UpperArm is attached to Top of LowerArm.
+    // If Lower stays, Upper rotates.
+    // 0 deg => Upper extends straight up.
+    // We want to bend "in".
+    // Bending geometry: PI - elbow_rad?
+    var theta2 = (Math.PI - elbow_rad) * (180 / Math.PI);
+
+    return {
+        lower: theta1,
+        upper: theta2
+    };
+}
+
 function render() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
@@ -382,6 +505,8 @@ function render() {
     if (!objectInfo.isHeld) {
         drawObject();
     }
+
+    drawTarget();
 }
 
 function resetScene() {
@@ -409,12 +534,33 @@ function runSequence() {
     isAnimating = true;
 
     // Targeted Keyframes
-    // Object is at (10, 0, 0).
-    // Base 180 is used to face +X.
+    // Object is at (14, -2, 0).
+
+    // Calculate drop angles using IK
+    var tX = targetPosition[0];
+    var baseDrop = (tX >= 0) ? 0 : 180;
+
+    // Target position for Grip Center
+    // Flattened Object Shadow is at Y=-3.
+    // Object Center at Y=-2.
+    // Grip should be at Object Center? Or slightly above?
+    // Let's aim for Object Center (-2.0).
+    var ikAngles = solveIK(tX, -2.0);
+    var targetLower = ikAngles.lower;
+    var targetUpper = ikAngles.upper;
+
+    // Retracted (lift) angles
+    // Just lift "up" by reducing lower/upper or finding IK for higher Y
+    var ikLift = solveIK(tX, 3.0);
+    var liftLower = ikLift.lower;
+    var liftUpper = ikLift.upper;
+
+    // Ensure we lift HIGH enough between pick and drop.
+
     var keyframes = [
         // 0. Initial
         { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 1000 },
-        // 1. Reach Above (Right side)
+        // 1. Reach Above (Right side, fixed Object position 14)
         { base: 0, lowerArm: 45, upperArm: 45, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 1500 },
         // 2. Descend to object (Straightening wrist down)
         { base: 0, lowerArm: 45, upperArm: 45, gripper: 90, lowerFinger: -30, upperFinger: 15, duration: 1500 },
@@ -426,14 +572,14 @@ function runSequence() {
         { base: 0, lowerArm: 45, upperArm: 45, gripper: 90, lowerFinger: -5, upperFinger: 5, duration: 1500 },
         // 6. Be Neutral (carry)
         { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -5, upperFinger: 5, duration: 1500 },
-        // 7. Rotate to Left (Base 180)
-        { base: 180, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -5, upperFinger: 5, duration: 2500 },
-        // 8. Reach Above (Left side)
-        { base: 180, lowerArm: 45, upperArm: 45, gripper: 90, lowerFinger: -5, upperFinger: 5, duration: 1500 },
+        // 7. Rotate to Target Side
+        { base: baseDrop, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -5, upperFinger: 5, duration: 2500 },
+        // 8. Reach Above (Drop side)
+        { base: baseDrop, lowerArm: liftLower, upperArm: liftUpper, gripper: 90, lowerFinger: -5, upperFinger: 5, duration: 1500 },
         // 9. Lower to drop
-        { base: 180, lowerArm: 60, upperArm: 60, gripper: 60, lowerFinger: -5, upperFinger: 5, duration: 2000 },
+        { base: baseDrop, lowerArm: targetLower, upperArm: targetUpper, gripper: 60, lowerFinger: -5, upperFinger: 5, duration: 2000 },
         // 10. Release
-        { base: 180, lowerArm: 60, upperArm: 60, gripper: 60, lowerFinger: -30, upperFinger: 15, action: 2, duration: 1000 },
+        { base: baseDrop, lowerArm: targetLower, upperArm: targetUpper, gripper: 60, lowerFinger: -30, upperFinger: 15, action: 2, duration: 1000 },
         // 11. Return Home
         { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 2500 }
     ];
@@ -482,7 +628,7 @@ function runSequence() {
                     objectInfo.isHeld = true;
                 } else if (target.action === 2) { // Release
                     objectInfo.isHeld = false;
-                    objectInfo.position = vec3(-14.0, -2.0, 0.0);
+                    objectInfo.position = vec3(targetPosition[0], targetPosition[1], targetPosition[2]);
                 }
 
                 currentStep++;

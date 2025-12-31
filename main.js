@@ -67,16 +67,24 @@ function configWebGL() {
         var y = event.clientY - rect.top;
 
         // Canvas is 512x512
-        // Ortho is -20 to 20
+        // Ortho is -20 to 20 (Width 40)
+        // Ortho Y is -10 to 20 (Height 30)
+
         // x_world = (x / 512) * 40 - 20
         var tX = (x / 512) * 40 - 20;
 
-        // Set target X. Keep Y at floor (-2).
-        targetPosition = vec3(tX, -2.0, 0.0);
+        // y_world = 20 - (y / 512) * 30
+        var tY = 20 - (y / 512) * 30;
 
-        // Sync slider
+        // Set target X and Y
+        targetPosition = vec3(tX, tY, 0.0);
+
+        // Sync sliders
         var targetSlider = document.getElementById("targetSlider");
         if (targetSlider) targetSlider.value = tX;
+
+        var targetSliderY = document.getElementById("targetSliderY");
+        if (targetSliderY) targetSliderY.value = tY;
 
         render();
     });
@@ -161,6 +169,14 @@ function getUIElement() {
     if (targetSlider) {
         targetSlider.oninput = function (event) {
             targetPosition[0] = event.target.value;
+            render();
+        };
+    }
+
+    var targetSliderY = document.getElementById("targetSliderY");
+    if (targetSliderY) {
+        targetSliderY.oninput = function (event) {
+            targetPosition[1] = event.target.value;
             render();
         };
     }
@@ -403,7 +419,28 @@ function drawTarget() {
     gl.disableVertexAttribArray(vColor);
     gl.vertexAttrib4fv(vColor, [0.3, 0.3, 0.3, 1.0]);
 
-    modelViewMatrix = mult(modelViewMatrix, translate(targetPosition[0], -2.01, targetPosition[2])); // Slightly above floor of -2.0
+    // Shadow at target Y - Height/2 (Bottom of object)
+    // Wait, object center is at targetPosition[1]. Height is 2. So bottom is Y-1.
+    // If we want the target to be the CENTER of the object, then bottom is Y-1.
+    // Previous logic was (targetX, -2.01). Object center was -2.0. Bottom was -3.0.
+    // But object center in drawObject uses Y + Height/2 translation?
+    // Let's check drawObject: translate(pos[0], pos[1] + height/2, pos[2]).
+    // So pos is the BOTTOM-CENTER? No.
+    // "Initial position on floor" was (14, -2, 0).
+    // drawObject used (14, -2 + 1, 0) = (14, -1, 0).
+    // scalem(2, 2, 2). Center y=-1. Extent y=0 to y=-2.
+    // Wait, if Center Y=-1, and height 2, range is 0 to -2.
+    // The base sits on Y=0? 
+    // BASE_HEIGHT=2. drawBase translates (0, 1, 0) then scales (5, 2, 5). 
+    // Center at Y=1. Extent Y=0 to Y=2.
+    // So "Floor" is Y=0.
+    // Previous fix put object at Y=-2. So it was below floor?
+    // User said "cube needs to be lower".
+    // If I clicked floor (-2), I expected shadow at -2.
+    // Let's assume targetPosition is the intended CENTER of the object.
+    // Shadow should be at targetPosition[1] - 1.0 (Bottom face).
+
+    modelViewMatrix = mult(modelViewMatrix, translate(targetPosition[0], targetPosition[1] - 1.0, targetPosition[2]));
     var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, 0.1, objectInfo.depth));
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
@@ -541,17 +578,14 @@ function runSequence() {
     var baseDrop = (tX >= 0) ? 0 : 180;
 
     // Target position for Grip Center
-    // Flattened Object Shadow is at Y=-3.
-    // Object Center at Y=-2.
-    // Grip should be at Object Center? Or slightly above?
-    // Let's aim for Object Center (-2.0).
-    var ikAngles = solveIK(tX, -2.0);
+    var ikAngles = solveIK(tX, targetPosition[1]);
     var targetLower = ikAngles.lower;
     var targetUpper = ikAngles.upper;
 
     // Retracted (lift) angles
-    // Just lift "up" by reducing lower/upper or finding IK for higher Y
-    var ikLift = solveIK(tX, 3.0);
+    // Lift should be higher than target. Max of (targetY + 4, 3.0)
+    var liftHeight = Math.max(3.0, targetPosition[1] + 4.0);
+    var ikLift = solveIK(tX, liftHeight);
     var liftLower = ikLift.lower;
     var liftUpper = ikLift.upper;
 

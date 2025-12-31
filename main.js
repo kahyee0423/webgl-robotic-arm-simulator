@@ -6,7 +6,7 @@ var colors = [];
 var posBuffer, colBuffer;
 var modelViewMatrixLoc, projectionMatrixLoc;
 var modelViewMatrix, projectionMatrix;
-var modelViewStack = []; 
+var modelViewStack = [];
 
 // Robot parameters (angles)
 var theta = {
@@ -33,11 +33,23 @@ var UPPER_FINGER_WIDTH = 0.5;
 var UPPER_FINGER_HEIGHT = 4;
 
 window.onload = function init() {
-    generateGeometry(); 
+    generateGeometry();
     getUIElement();
     configWebGL();
     render();
 };
+
+// Object parameters
+var objectInfo = {
+    position: vec3(14.0, -2.0, 0.0), // Initial position on floor
+    isHeld: false,
+    width: 2.0,
+    height: 2.0,
+    depth: 2.0
+};
+
+var isAnimating = false;
+
 
 function configWebGL() {
     canvas = document.getElementById("gl-canvas");
@@ -48,7 +60,7 @@ function configWebGL() {
     }
 
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(1.0, 1.0, 1.0, 1.0); 
+    gl.clearColor(1.0, 1.0, 1.0, 1.0);
     gl.enable(gl.DEPTH_TEST);
 
     program = initShaders(gl, "vertex-shader", "fragment-shader");
@@ -81,45 +93,61 @@ function getUIElement() {
     var gripperSlider = document.getElementById("gripperSlider");
     var lowerFingerSlider = document.getElementById("lowerFingerSlider");
 
-    if(baseSlider) {
-        baseSlider.oninput = function(event) {
+    if (baseSlider) {
+        baseSlider.oninput = function (event) {
             theta.base = event.target.value;
-            render(); 
-        };
-    }
-    
-    if(lowerSlider) {
-        lowerSlider.oninput = function(event) {
-            theta.lowerArm = event.target.value;
-            render(); 
+            render();
         };
     }
 
-    if(upperSlider){
-        upperSlider.oninput = function(event){
+    if (lowerSlider) {
+        lowerSlider.oninput = function (event) {
+            theta.lowerArm = event.target.value;
+            render();
+        };
+    }
+
+    if (upperSlider) {
+        upperSlider.oninput = function (event) {
             theta.upperArm = event.target.value;
             render();
         };
     }
 
-    if(gripperSlider){
-        gripperSlider.oninput = function(event){
+    if (gripperSlider) {
+        gripperSlider.oninput = function (event) {
             theta.gripper = event.target.value;
             render();
         };
     }
 
-    if(lowerFingerSlider){
-        lowerFingerSlider.oninput = function(event){
+    if (lowerFingerSlider) {
+        lowerFingerSlider.oninput = function (event) {
             theta.lowerFinger = event.target.value;
             render();
         };
     }
 
-    if(upperFingerSlider){
-        upperFingerSlider.oninput = function(event){
+    if (upperFingerSlider) {
+        upperFingerSlider.oninput = function (event) {
             theta.upperFinger = event.target.value;
             render();
+        };
+    }
+
+    var runBtn = document.getElementById("runSequenceBtn");
+    if (runBtn) {
+        runBtn.onclick = function () {
+            if (!isAnimating) {
+                runSequence();
+            }
+        };
+    }
+
+    var resetBtn = document.getElementById("resetBtn");
+    if (resetBtn) {
+        resetBtn.onclick = function () {
+            resetScene();
         };
     }
 }
@@ -139,14 +167,14 @@ function colorCube() {
 
 function quad(a, b, c, d) {
     var vertices = [
-        vec3(-0.5, -0.5,  0.5),
-        vec3(-0.5,  0.5,  0.5),
-        vec3( 0.5,  0.5,  0.5),
-        vec3( 0.5, -0.5,  0.5),
+        vec3(-0.5, -0.5, 0.5),
+        vec3(-0.5, 0.5, 0.5),
+        vec3(0.5, 0.5, 0.5),
+        vec3(0.5, -0.5, 0.5),
         vec3(-0.5, -0.5, -0.5),
-        vec3(-0.5,  0.5, -0.5),
-        vec3( 0.5,  0.5, -0.5),
-        vec3( 0.5, -0.5, -0.5)
+        vec3(-0.5, 0.5, -0.5),
+        vec3(0.5, 0.5, -0.5),
+        vec3(0.5, -0.5, -0.5)
     ];
 
     var vertexColors = [
@@ -164,7 +192,7 @@ function quad(a, b, c, d) {
 
     for (var i = 0; i < indices.length; ++i) {
         points.push(vertices[indices[i]]);
-        colors.push(vertexColors[a]); 
+        colors.push(vertexColors[a]);
     }
 }
 
@@ -203,24 +231,24 @@ function popMatrix() {
 function drawBase() {
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.base, [0, 1, 0]));
     pushMatrix(); // Save state (the center of rotation)
-    
+
     var instanceMatrix = mult(modelViewMatrix, scalem(BASE_WIDTH, BASE_HEIGHT, BASE_WIDTH));
-    
+
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
     gl.drawArrays(gl.TRIANGLES, 0, points.length); // Draw all points
 
-    popMatrix(); 
+    popMatrix();
 }
 
 function drawLowerArm() {
     // Move to top of base
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, BASE_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, BASE_HEIGHT / 2, 0.0));
     // To rotate lower arm at its joint (Z-axis)
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerArm, [0, 0, 1]));
     // To ensure rotation occurs at pivot
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT / 2, 0.0));
     pushMatrix(); // Save state
-    
+
     var instanceMatrix = mult(modelViewMatrix, scalem(LOWER_ARM_WIDTH, LOWER_ARM_HEIGHT, LOWER_ARM_WIDTH));
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
@@ -229,13 +257,13 @@ function drawLowerArm() {
     popMatrix();
 }
 
-function drawUpperArm(){
+function drawUpperArm() {
     // Move to top of lower arm
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT / 2, 0.0));
     // To rotate upper arm at its joint (Z-axis)
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.upperArm, [0, 0, 1]));
     // To ensure rotation occurs at pivot
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT / 2, 0.0));
     pushMatrix(); // Save state
 
     var instanceMatrix = mult(modelViewMatrix, scalem(UPPER_ARM_WIDTH, UPPER_ARM_HEIGHT, UPPER_ARM_WIDTH));
@@ -246,33 +274,37 @@ function drawUpperArm(){
     drawGripper(); // Draw child: gripper base
 }
 
-function drawGripper(){
+function drawGripper() {
     // Move to top of upper arm
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT / 2, 0.0));
     // To rotate gripper base (Y-axis)
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.gripper, [0, 1, 0]));
     // To ensure rotation occurs at pivot
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_PALM_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_PALM_HEIGHT / 2, 0.0));
     pushMatrix();
 
     var palmMatrix = mult(modelViewMatrix, scalem(GRIPPER_PALM_WIDTH, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(palmMatrix));
     gl.drawArrays(gl.TRIANGLES, 0, points.length);
 
-    
-    drawLowerFinger(GRIPPER_PALM_HEIGHT/-2, -1); // Left lower finger 
-    drawLowerFinger(GRIPPER_PALM_HEIGHT/2, 1); // Right lower finger
+
+    drawLowerFinger(GRIPPER_PALM_HEIGHT / -2, -1); // Left lower finger 
+    drawLowerFinger(GRIPPER_PALM_HEIGHT / 2, 1); // Right lower finger
+
+    if (objectInfo.isHeld) {
+        drawObjectHeld();
+    }
 
     popMatrix();
 }
 
-function drawLowerFinger(position, rotateDirection){
+function drawLowerFinger(position, rotateDirection) {
     pushMatrix();
     // Move along Z for finger position
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, 0.0, position));
     // To rotate lower finger (X-axis)
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerFinger, [rotateDirection, 0, 0]));
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_FINGER_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_FINGER_HEIGHT / 2, 0.0));
 
     var fingerMatrix = mult(modelViewMatrix, scalem(LOWER_FINGER_WIDTH, LOWER_FINGER_HEIGHT, LOWER_FINGER_WIDTH));
 
@@ -280,24 +312,55 @@ function drawLowerFinger(position, rotateDirection){
     gl.drawArrays(gl.TRIANGLES, 0, points.length);
 
     //  Move to top of lower finger to draw upper finger
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_FINGER_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_FINGER_HEIGHT / 2, 0.0));
 
     drawUpperFinger(rotateDirection); // Draw child: upper finger
 
     popMatrix();
 }
 
-function drawUpperFinger(rotateDirection){
+function drawUpperFinger(rotateDirection) {
     pushMatrix();
     // To rotate upper finger (X-axis)
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.upperFinger, [rotateDirection, 0, 0]));
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_FINGER_HEIGHT/2, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_FINGER_HEIGHT / 2, 0.0));
 
     var fingerMatrix = mult(modelViewMatrix, scalem(UPPER_FINGER_WIDTH, UPPER_FINGER_HEIGHT, UPPER_FINGER_WIDTH));
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(fingerMatrix));
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(fingerMatrix));
     gl.drawArrays(gl.TRIANGLES, 0, points.length);
 
+    popMatrix();
+}
+
+function drawObject() {
+    pushMatrix();
+
+    if (objectInfo.isHeld) {
+        // Handled in drawGripper
+    } else {
+        // Reset to Identity to draw in World Space
+        modelViewMatrix = mat4();
+        modelViewMatrix = mult(modelViewMatrix, translate(objectInfo.position[0], objectInfo.position[1] + objectInfo.height / 2, objectInfo.position[2]));
+        var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, objectInfo.height, objectInfo.depth));
+        gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
+        gl.drawArrays(gl.TRIANGLES, 0, points.length);
+    }
+
+    popMatrix();
+}
+
+
+function drawObjectHeld() {
+    // Drawn relative to gripper center
+    // Adjust position to be "between" fingers
+    pushMatrix();
+    // Move "out" from the palm to align with fingertips
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, 2.5, 0.0));
+    var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, objectInfo.height, objectInfo.depth));
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
+    gl.drawArrays(gl.TRIANGLES, 0, points.length);
     popMatrix();
 }
 
@@ -314,4 +377,153 @@ function render() {
     drawBase();
     drawLowerArm();
     drawUpperArm();
+
+    // Draw object in world if not held
+    if (!objectInfo.isHeld) {
+        drawObject();
+    }
+}
+
+function resetScene() {
+    isAnimating = false;
+
+    // Reset Object
+    objectInfo.position = vec3(14.0, -2.0, 0.0);
+    objectInfo.isHeld = false;
+
+    // Reset Arm to Home
+    theta = {
+        base: 0,
+        lowerArm: 0,
+        upperArm: 0,
+        gripper: 0,
+        lowerFinger: -30,
+        upperFinger: 15,
+    };
+
+    updateSliders();
+    render();
+}
+
+function runSequence() {
+    isAnimating = true;
+
+    // Targeted Keyframes
+    // Object is at (10, 0, 0).
+    // Base 180 is used to face +X.
+    var keyframes = [
+        // 0. Initial
+        { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 1000 },
+        // 1. Reach Above (Right side)
+        { base: 0, lowerArm: 45, upperArm: 45, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 1500 },
+        // 2. Descend to object (Straightening wrist down)
+        { base: 0, lowerArm: 45, upperArm: 45, gripper: 90, lowerFinger: -30, upperFinger: 15, duration: 1500 },
+        // 3. Final Descend
+        { base: 0, lowerArm: 60, upperArm: 60, gripper: 60, lowerFinger: -30, upperFinger: 15, duration: 1500 },
+        // 4. Grip
+        { base: 0, lowerArm: 60, upperArm: 60, gripper: 60, lowerFinger: -5, upperFinger: 5, action: 1, duration: 1000 },
+        // 5. Lift
+        { base: 0, lowerArm: 45, upperArm: 45, gripper: 90, lowerFinger: -5, upperFinger: 5, duration: 1500 },
+        // 6. Be Neutral (carry)
+        { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -5, upperFinger: 5, duration: 1500 },
+        // 7. Rotate to Left (Base 180)
+        { base: 180, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -5, upperFinger: 5, duration: 2500 },
+        // 8. Reach Above (Left side)
+        { base: 180, lowerArm: 45, upperArm: 45, gripper: 90, lowerFinger: -5, upperFinger: 5, duration: 1500 },
+        // 9. Lower to drop
+        { base: 180, lowerArm: 60, upperArm: 60, gripper: 60, lowerFinger: -5, upperFinger: 5, duration: 2000 },
+        // 10. Release
+        { base: 180, lowerArm: 60, upperArm: 60, gripper: 60, lowerFinger: -30, upperFinger: 15, action: 2, duration: 1000 },
+        // 11. Return Home
+        { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 2500 }
+    ];
+
+    var currentStep = 0;
+
+    function playStep() {
+        if (currentStep >= keyframes.length) {
+            isAnimating = false;
+            return;
+        }
+
+        var target = keyframes[currentStep];
+        var startState = {
+            base: parseFloat(theta.base),
+            lowerArm: parseFloat(theta.lowerArm),
+            upperArm: parseFloat(theta.upperArm),
+            gripper: parseFloat(theta.gripper),
+            lowerFinger: parseFloat(theta.lowerFinger),
+            upperFinger: parseFloat(theta.upperFinger)
+        };
+
+        var startTime = Date.now();
+
+        function animate() {
+            var now = Date.now();
+            var elapsed = now - startTime;
+            var t = Math.min(elapsed / target.duration, 1.0);
+
+            // Interpolate angles
+            theta.base = startState.base + (target.base - startState.base) * t;
+            theta.lowerArm = startState.lowerArm + (target.lowerArm - startState.lowerArm) * t;
+            theta.upperArm = startState.upperArm + (target.upperArm - startState.upperArm) * t;
+            theta.gripper = startState.gripper + (target.gripper - startState.gripper) * t;
+            theta.lowerFinger = startState.lowerFinger + (target.lowerFinger - startState.lowerFinger) * t;
+            theta.upperFinger = startState.upperFinger + (target.upperFinger - startState.upperFinger) * t;
+
+            updateSliders();
+            render();
+
+            if (t < 1.0) {
+                requestAnimationFrame(animate);
+            } else {
+                // Action at end of step
+                if (target.action === 1) { // Grab
+                    objectInfo.isHeld = true;
+                } else if (target.action === 2) { // Release
+                    objectInfo.isHeld = false;
+                    objectInfo.position = vec3(-14.0, -2.0, 0.0);
+                }
+
+                currentStep++;
+                playStep(); // Next step
+            }
+        }
+
+        animate();
+    }
+
+    playStep();
+}
+
+function render() {
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    projectionMatrix = ortho(-20, 20, -10, 20, -20, 20);
+    //projectionMatrix = ortho(-12, 12, -16, 16, -12, 12);
+
+    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
+
+    modelViewMatrix = mat4();
+
+    drawBase();
+    drawLowerArm();
+    drawUpperArm();
+
+    // Draw object in world if not held
+    if (!objectInfo.isHeld) {
+        drawObject();
+    }
+}
+
+
+
+function updateSliders() {
+    // Update HTML sliders to match current theta
+    if (document.getElementById("baseSlider")) document.getElementById("baseSlider").value = theta.base;
+    if (document.getElementById("lowerSlider")) document.getElementById("lowerSlider").value = theta.lowerArm;
+    if (document.getElementById("upperSlider")) document.getElementById("upperSlider").value = theta.upperArm;
+    if (document.getElementById("gripperSlider")) document.getElementById("gripperSlider").value = theta.gripper;
+    if (document.getElementById("lowerFingerSlider")) document.getElementById("lowerFingerSlider").value = theta.lowerFinger;
+    if (document.getElementById("upperFingerSlider")) document.getElementById("upperFingerSlider").value = theta.upperFinger;
 }

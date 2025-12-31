@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Robotic Arm - Digital Twin</title>
 
-    <!--Link CSS, JS and WebGL--> 
+    <!--Link CSS, JS and WebGL-->
     <script type="text/javascript" src="Common/flatten.js"></script>
     <script type="text/javascript" src="Common/initShaders.js"></script>
-    <script type="text/javascript" src="Common/MV.js"></script> 
+    <script type="text/javascript" src="Common/MV.js"></script>
     <script type="text/javascript" src="Common/utility.js"></script>
     <script type="text/javascript" src="main.js"></script>
 
@@ -40,6 +41,7 @@
         }
     </script>
 </head>
+
 <body>
     <div class="controls">
         <h3>Robotic Arm Controls</h3>
@@ -60,16 +62,21 @@
             <input type="range" id="gripperSlider" min="-180" max="180" step="1" value="0">
         </div>
         <div class="slider-container">
-            <label for="lowerFingerSlider">Lower Finger Arm:</label>
+            <label for="lowerFingerSlider">Lower Finger:</label>
             <input type="range" id="lowerFingerSlider" min="-90" max="-15" step="1" value="-30">
         </div>
         <div class="slider-container">
-            <label for="upperFingerSlider">Upper Finger Arm:</label>
+            <label for="upperFingerSlider">Upper Finger:</label>
             <input type="range" id="upperFingerSlider" min="0" max="25" step="1" value="15">
+        </div>
+        <div class="slider-container">
+            <button id="runSequenceBtn">Run Sequence</button>
+            <button id="resetBtn">Reset</button>
         </div>
     </div>
     <canvas id="gl-canvas" width="512" height="512">
         Oops ... your browser doesn't support the HTML5 canvas element
     </canvas>
 </body>
+
 </html>

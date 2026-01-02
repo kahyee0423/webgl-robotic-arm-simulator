@@ -25,7 +25,7 @@ var LOWER_ARM_HEIGHT = 6.0;
 var LOWER_ARM_WIDTH = 1.0;
 var UPPER_ARM_HEIGHT = 6.0;
 var UPPER_ARM_WIDTH = 1.0;
-var GRIPPER_PALM_WIDTH = 2.0;
+var GRIPPER_PALM_WIDTH = 2.5;
 var GRIPPER_PALM_HEIGHT = 1.0;
 var LOWER_FINGER_WIDTH = 0.5;
 var LOWER_FINGER_HEIGHT = 1.5;
@@ -200,6 +200,16 @@ function getUIElement() {
 
 function generateGeometry() {
     colorCube();
+    blueObjectCube();
+}
+
+function blueObjectCube() {
+    quad(1, 0, 3, 2, vec4(0.4, 0.6, 1.0, 1.0));
+    quad(2, 3, 7, 6, vec4(0.3, 0.5, 1.0, 1.0));
+    quad(3, 0, 4, 7, vec4(0.5, 0.7, 1.0, 1.0));
+    quad(6, 5, 1, 2, vec4(0.2, 0.6, 1.0, 1.0));
+    quad(4, 5, 6, 7, vec4(0.3, 0.4, 0.9, 1.0));
+    quad(5, 4, 0, 1, vec4(0.4, 0.5, 1.0, 1.0));
 }
 
 function colorCube() {
@@ -211,7 +221,7 @@ function colorCube() {
     quad(5, 4, 0, 1);
 }
 
-function quad(a, b, c, d) {
+function quad(a, b, c, d, colorOverride) {
     var vertices = [
         vec3(-0.5, -0.5, 0.5),
         vec3(-0.5, 0.5, 0.5),
@@ -238,7 +248,11 @@ function quad(a, b, c, d) {
 
     for (var i = 0; i < indices.length; ++i) {
         points.push(vertices[indices[i]]);
-        colors.push(vertexColors[a]);
+        if (colorOverride) {
+            colors.push(colorOverride);
+        } else {
+            colors.push(vertexColors[a]);
+        }
     }
 }
 
@@ -281,7 +295,7 @@ function drawBase() {
     var instanceMatrix = mult(modelViewMatrix, scalem(BASE_WIDTH, BASE_HEIGHT, BASE_WIDTH));
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length); // Draw all points
+    gl.drawArrays(gl.TRIANGLES, 0, 36); // Draw all points
 
     popMatrix();
 }
@@ -298,7 +312,7 @@ function drawLowerArm() {
     var instanceMatrix = mult(modelViewMatrix, scalem(LOWER_ARM_WIDTH, LOWER_ARM_HEIGHT, LOWER_ARM_WIDTH));
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
 
     popMatrix();
 }
@@ -314,7 +328,7 @@ function drawUpperArm() {
 
     var instanceMatrix = mult(modelViewMatrix, scalem(UPPER_ARM_WIDTH, UPPER_ARM_HEIGHT, UPPER_ARM_WIDTH));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
 
     popMatrix();
     drawGripper(); // Draw child: gripper base
@@ -331,11 +345,11 @@ function drawGripper() {
 
     var palmMatrix = mult(modelViewMatrix, scalem(GRIPPER_PALM_WIDTH, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(palmMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
 
 
-    drawLowerFinger(GRIPPER_PALM_HEIGHT / -2, -1); // Left lower finger 
-    drawLowerFinger(GRIPPER_PALM_HEIGHT / 2, 1); // Right lower finger
+    drawLowerFinger(GRIPPER_PALM_WIDTH / -2, -1); // Left lower finger 
+    drawLowerFinger(GRIPPER_PALM_WIDTH / 2, 1); // Right lower finger
 
     if (objectInfo.isHeld) {
         drawObjectHeld();
@@ -355,7 +369,7 @@ function drawLowerFinger(position, rotateDirection) {
     var fingerMatrix = mult(modelViewMatrix, scalem(LOWER_FINGER_WIDTH, LOWER_FINGER_HEIGHT, LOWER_FINGER_WIDTH));
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(fingerMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
 
     //  Move to top of lower finger to draw upper finger
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_FINGER_HEIGHT / 2, 0.0));
@@ -375,7 +389,7 @@ function drawUpperFinger(rotateDirection) {
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(fingerMatrix));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(fingerMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
 
     popMatrix();
 }
@@ -391,7 +405,7 @@ function drawObject() {
         modelViewMatrix = mult(modelViewMatrix, translate(objectInfo.position[0], objectInfo.position[1] + objectInfo.height / 2, objectInfo.position[2]));
         var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, objectInfo.height, objectInfo.depth));
         gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
-        gl.drawArrays(gl.TRIANGLES, 0, points.length);
+        gl.drawArrays(gl.TRIANGLES, 36, 36);
     }
 
     popMatrix();
@@ -406,7 +420,7 @@ function drawObjectHeld() {
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, 2.5, 0.0));
     var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, objectInfo.height, objectInfo.depth));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+    gl.drawArrays(gl.TRIANGLES, 36, 36);
     popMatrix();
 }
 
@@ -444,7 +458,7 @@ function drawTarget() {
     var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, 0.1, objectInfo.depth));
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
-    gl.drawArrays(gl.TRIANGLES, 0, points.length);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
 
     // Re-enable vertex attribute array for color for subsequent draws
     gl.enableVertexAttribArray(vColor);
@@ -572,6 +586,10 @@ function runSequence() {
 
     // Targeted Keyframes
     // Object is at (14, -2, 0).
+
+    // Reset Object Position and State ensuring it starts at the beginning
+    objectInfo.position = vec3(14.0, -2.0, 0.0);
+    objectInfo.isHeld = false;
 
     // Calculate drop angles using IK
     var tX = targetPosition[0];

@@ -145,13 +145,10 @@
 
       void main()
       {
-          // Transform vertex position to eye coordinates
           vec3 pos = (modelViewMatrix * aPosition).xyz;
           
-          // Transform normal to eye coordinates
           vec3 N = normalize(uNormalMatrix * aNormal);
 
-          // Pass data to fragment shader
           vPosition = pos;
           vNormal = N;
           vColor = aColor;
@@ -177,37 +174,29 @@
 
         void main()
         {
-            // Normalize the interpolated normal
             vec3 N = normalize(vNormal);
             
-            // Calculate Light Vector (L)
             vec3 L;
+
             if(uLightPosition.w == 0.0) L = normalize(uLightPosition.xyz);
             else L = normalize(uLightPosition.xyz - vPosition);
 
-            // Calculate View Vector (E)
             vec3 E = normalize(-vPosition);
             
-            // Calculate Half Vector (H) for Blinn-Phong
             vec3 H = normalize(L + E);
 
-            // Ambient
             vec4 ambient = uAmbientProduct;
 
-            // Diffuse
             float Kd = max(dot(L, N), 0.0);
             vec4 diffuse = Kd * uDiffuseProduct;
 
-            // Specular
             float Ks = pow(max(dot(N, H), 0.0), uShininess);
             vec4 specular = Ks * uSpecularProduct;
 
-            // Discard specular if light is behind the surface
             if(dot(L, N) < 0.0) {
                 specular = vec4(0.0, 0.0, 0.0, 1.0);
             }
 
-            // Combine
             fColor = (ambient + diffuse) * vColor + specular;
             fColor.a = 1.0;
         }

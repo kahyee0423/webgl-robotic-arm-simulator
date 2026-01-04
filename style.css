@@ -138,9 +138,36 @@ button {
 }
 
 .canvas-wrapper {
+    position: relative; 
     flex: 1;
     display: flex;
     justify-content: center;
     align-items: center;
     background: white;
+    border: 10px solid #000000; 
+    border-radius: 8px;
+}
+.canvas-title {
+    /* --- Positioning --- */
+    position: absolute; /* Lifts the title out of the normal flow */
+    top: 16px;          /* Pushes it 16px from the top */
+    left: 50%;          /* Moves its left edge to the center */
+    transform: translateX(-50%); /* Shifts it back by half its own width to be perfectly centered */
+
+    /* --- Modern Styling --- */
+    background-color: #f8f9fa; /* A very light, modern gray */
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+
+    /* --- Typography --- */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    font-size: 20px;
+    font-weight: 500;
+    color: #495057;
+
+    /* --- UX Improvements --- */
+    pointer-events: none; /* Allows clicks to "pass through" to the canvas below */
+    user-select: none;    /* Prevents the user from accidentally selecting the title text */
 }

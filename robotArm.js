@@ -3,10 +3,23 @@
 var canvas, gl, program;
 var points = [];
 var colors = [];
+ var normals = [];
 var vBuffer, cBuffer;
-var modelViewMatrixLoc, projectionMatrixLoc;
+var modelViewMatrixLoc, projectionMatrixLoc, normalMatrixLoc;;
 var modelViewMatrix, projectionMatrix;
 var modelViewStack = [];
+
+ // Lighting Variables
+var lightPosition = vec4(10.0, 20.0, 30.0, 1.0);
+var lightAmbient = vec4(0.4, 0.4, 0.4, 1.0);  // Soft ambient
+var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);  // White light
+var lightSpecular = vec4(1.0, 1.0, 1.0, 1.0); // Shiny highlights
+var materialAmbient = vec4(1.0, 1.0, 1.0, 1.0);
+var materialDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
+var materialSpecular = vec4(1.0, 1.0, 1.0, 1.0);
+var materialShininess = 50.0;
+
+var cameraAngle = 0.0; // New camera rotation
 
 // Robot parameters (angles)
 var theta = {
@@ -46,7 +59,7 @@ var vertices = [
     ];
 
     var vertexColors = [
-        vec4(0.0, 0.0, 0.0, 1.0), // black
+        vec4(0.2, 0.2, 0.2, 1.0), // dark grey
         vec4(1.0, 0.0, 0.0, 1.0), // red
         vec4(1.0, 1.0, 0.0, 1.0), // yellow
         vec4(0.0, 1.0, 0.0, 1.0), // green
@@ -94,6 +107,14 @@ window.onload = function init() {
     gl.vertexAttribPointer( positionLoc, 4, gl.FLOAT, false, 0, 0 );
     gl.enableVertexAttribArray( positionLoc );
 
+    var nBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, flatten(normals), gl.STATIC_DRAW);
+        
+    var normalLoc = gl.getAttribLocation(program, "aNormal");
+    gl.vertexAttribPointer(normalLoc, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(normalLoc);
+
     var cBuffer = gl.createBuffer();
     gl.bindBuffer( gl.ARRAY_BUFFER, cBuffer );
     gl.bufferData( gl.ARRAY_BUFFER, flatten(colors), gl.STATIC_DRAW );
@@ -105,6 +126,18 @@ window.onload = function init() {
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
     projectionMatrix = ortho(-20, 20, -10, 30, -20, 20);  
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
+    normalMatrixLoc = gl.getUniformLocation(program, "uNormalMatrix");
+    
+    // Light Products
+    var ambientProduct = mult(lightAmbient, materialAmbient);
+    var diffuseProduct = mult(lightDiffuse, materialDiffuse);
+    var specularProduct = mult(lightSpecular, materialSpecular);
+
+    gl.uniform4fv(gl.getUniformLocation(program, "uAmbientProduct"), flatten(ambientProduct));
+    gl.uniform4fv(gl.getUniformLocation(program, "uDiffuseProduct"), flatten(diffuseProduct));
+    gl.uniform4fv(gl.getUniformLocation(program, "uSpecularProduct"), flatten(specularProduct));
+    gl.uniform4fv(gl.getUniformLocation(program, "uLightPosition"), flatten(lightPosition));
+    gl.uniform1f(gl.getUniformLocation(program, "uShininess"), materialShininess);
 
     // Setup UI and Logic
     configInput();
@@ -112,117 +145,41 @@ window.onload = function init() {
     render();
 };
 
-function getUIElement() {
-    var baseSlider = document.getElementById("slider1");
-    var lowerSlider = document.getElementById("slider2");
-    var upperSlider = document.getElementById("slider3");
-    var gripperSlider = document.getElementById("gripperSlider");
-    var lowerFingerSlider = document.getElementById("lowerFingerSlider");
-    var targetSlider = document.getElementById("targetSlider");
-    var targetSliderY = document.getElementById("targetSliderY");
-    var runBtn = document.getElementById("runSequenceBtn");
-    var resetBtn = document.getElementById("resetBtn");
-
-    if (baseSlider) {
-        baseSlider.oninput = function (event) {
-            theta.base = parseFloat(event.target.value);
-            render();
-        };
-    }
-
-    if (lowerSlider) {
-        lowerSlider.oninput = function (event) {
-            theta.lowerArm = parseFloat(event.target.value);
-            render();
-        };
-    }
-
-    if (upperSlider) {
-        upperSlider.oninput = function (event) {
-            theta.upperArm = parseFloat(event.target.value);
-            render();
-        };
-    }
-
-    if (gripperSlider) {
-        gripperSlider.oninput = function (event) {
-            theta.gripper = parseFloat(event.target.value);
-            render();
-        };
-    }
-
-    if (lowerFingerSlider) {
-        lowerFingerSlider.oninput = function (event) {
-            theta.lowerFinger = parseFloat(event.target.value);
-            render();
-        };
-    }
-
-    if (upperFingerSlider) {
-        upperFingerSlider.oninput = function (event) {
-            theta.upperFinger = parseFloat(event.target.value);
-            render();
-        };
-    }
-
-    if (targetSlider) {
-        targetSlider.oninput = function (event) {
-            targetPosition[0] = parseFloat(event.target.value);
-            render();
-        };
-    }
-
-    if (targetSliderY) {
-        targetSliderY.oninput = function (event) {
-            targetPosition[1] = parseFloat(event.target.value);
-            render();
-        };
-    }
-
-    if (runBtn) {
-        runBtn.onclick = function () {
-            if (!isAnimating) {
-                runSequence();
-            }
-        };
-    }
-
-    var resetBtn = document.getElementById("resetBtn");
-    if (resetBtn) {
-        resetBtn.onclick = function () {
-            resetScene();
-        };
-    }
-}
-
 function generateGeometry() {
     colorCube();
     blueObjectCube();
 }
 
 function blueObjectCube() {
-    quad(1, 0, 3, 2, vec4(0.4, 0.6, 1.0, 1.0));
-    quad(2, 3, 7, 6, vec4(0.3, 0.5, 1.0, 1.0));
-    quad(3, 0, 4, 7, vec4(0.5, 0.7, 1.0, 1.0));
-    quad(6, 5, 1, 2, vec4(0.2, 0.6, 1.0, 1.0));
-    quad(4, 5, 6, 7, vec4(0.3, 0.4, 0.9, 1.0));
-    quad(5, 4, 0, 1, vec4(0.4, 0.5, 1.0, 1.0));
+    quad(1, 0, 3, 2, vec4(0.4, 0.6, 1.0, 1.0), vec3(0, 0, 1));
+    quad(2, 3, 7, 6, vec4(0.3, 0.5, 1.0, 1.0), vec3(1, 0, 0));
+    quad(3, 0, 4, 7, vec4(0.5, 0.7, 1.0, 1.0), vec3(0, -1, 0));
+    quad(6, 5, 1, 2, vec4(0.2, 0.6, 1.0, 1.0), vec3(0, 1, 0));
+    quad(4, 5, 6, 7, vec4(0.3, 0.4, 0.9, 1.0), vec3(0, 0, -1));
+    quad(5, 4, 0, 1, vec4(0.4, 0.5, 1.0, 1.0), vec3(-1, 0, 0));
 }
 
 function colorCube() {
-    quad(1, 0, 3, 2);
-    quad(2, 3, 7, 6);
-    quad(3, 0, 4, 7);
-    quad(6, 5, 1, 2);
-    quad(4, 5, 6, 7);
-    quad(5, 4, 0, 1);
-}
+        // Front Face (z = 0.5) -> Normal (0,0,1)
+        quad(1, 0, 3, 2, null, vec3(0, 0, 1));
+        // Right Face (x = 0.5) -> Normal (1,0,0)
+        quad(2, 3, 7, 6, null, vec3(1, 0, 0));
+        // Bottom Face (y = -0.5) -> Normal (0,-1,0)
+        quad(3, 0, 4, 7, null, vec3(0, -1, 0));
+        // Top Face (y = 0.5) -> Normal (0,1,0)
+        quad(6, 5, 1, 2, null, vec3(0, 1, 0));
+        // Back Face (z = -0.5) -> Normal (0,0,-1)
+        quad(4, 5, 6, 7, null, vec3(0, 0, -1));
+        // Left Face (x = -0.5) -> Normal (-1,0,0)
+        quad(5, 4, 0, 1, null, vec3(-1, 0, 0));
+    }
 
-function quad(a, b, c, d, colorOverride) {
+function quad(a, b, c, d, colorOverride, normalVec) {
     var indices = [a, b, c, a, c, d];
 
     for (var i = 0; i < indices.length; ++i) {
         points.push(vertices[indices[i]]);
+        normals.push(normalVec); // Push normal for every vertex
         if (colorOverride) {
             colors.push(colorOverride);
         } else {
@@ -262,13 +219,23 @@ function popMatrix() {
     }
     modelViewMatrix = modelViewStack.pop();
 }
+
+function updateNormalMatrix() {
+    // Normal Matrix is 3x3 Upper Left of MV. 
+    // For uniform scaling, just taking upper 3x3 is sufficient.
+    // For non-uniform scaling, we need inverse transpose, but let's keep it simple for this assignment.
+    var N = mat3();
+    for(var i=0; i<3; i++) for(var j=0; j<3; j++) N[i][j] = modelViewMatrix[i][j];
+    gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(N));
+}
+
 function base() {
     var s = scale(BASE_WIDTH, BASE_HEIGHT, BASE_WIDTH);
     // Draw base centered above y=0
     var instanceMatrix = mult( translate( 0.0, 0.5 * BASE_HEIGHT, 0.0 ), s);
     
     var t = mult(modelViewMatrix, instanceMatrix);
-    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(t));
+    sendMatrices(t);
     gl.drawArrays( gl.TRIANGLES, 0, NumVertices );
 }
 
@@ -277,7 +244,7 @@ function lowerArm() {
     var instanceMatrix = mult( translate( 0.0, 0.5 * LOWER_ARM_HEIGHT, 0.0 ), s);
 
     var t = mult(modelViewMatrix, instanceMatrix);
-    gl.uniformMatrix4fv( modelViewMatrixLoc, false, flatten(t) );
+    sendMatrices(t);
     gl.drawArrays( gl.TRIANGLES, 0, NumVertices );
 }
 
@@ -286,7 +253,7 @@ function upperArm() {
     var instanceMatrix = mult( translate( 0.0, 0.5 * UPPER_ARM_HEIGHT, 0.0 ), s);
 
     var t = mult(modelViewMatrix, instanceMatrix);
-    gl.uniformMatrix4fv( modelViewMatrixLoc, false, flatten(t) );
+    sendMatrices(t);
     gl.drawArrays( gl.TRIANGLES, 0, NumVertices );
 }
 
@@ -295,7 +262,7 @@ function drawGripper() {
     var instanceMatrix = mult( translate( 0.0, 0.5 * GRIPPER_PALM_HEIGHT, 0.0 ), s);
 
     var t = mult(modelViewMatrix, instanceMatrix);
-    gl.uniformMatrix4fv( modelViewMatrixLoc, false, flatten(t) );
+    sendMatrices(t);
     gl.drawArrays( gl.TRIANGLES, 0, NumVertices );
 }
 
@@ -304,7 +271,7 @@ function drawLowerFinger() {
     var instanceMatrix = mult( translate( 0.0, 0.5 * LOWER_FINGER_HEIGHT, 0.0 ), s);
 
     var t = mult(modelViewMatrix, instanceMatrix);
-    gl.uniformMatrix4fv( modelViewMatrixLoc, false, flatten(t) );
+    sendMatrices(t);
     gl.drawArrays( gl.TRIANGLES, 0, NumVertices );
 }
 
@@ -313,7 +280,7 @@ function drawUpperFinger() {
     var instanceMatrix = mult( translate( 0.0, 0.5 * UPPER_FINGER_HEIGHT, 0.0 ), s);
 
     var t = mult(modelViewMatrix, instanceMatrix);
-    gl.uniformMatrix4fv( modelViewMatrixLoc, false, flatten(t) );
+    sendMatrices(t);
     gl.drawArrays( gl.TRIANGLES, 0, NumVertices );
 }
 
@@ -322,7 +289,7 @@ function drawObject() {
     var instanceMatrix = mult( translate( 0.0, 0.0, 0.0 ), s); // Already translated in render
 
     var t = mult(modelViewMatrix, instanceMatrix);
-    gl.uniformMatrix4fv( modelViewMatrixLoc, false, flatten(t) );
+    sendMatrices(t);
     // Use second set of vertices (offset 36)
     gl.drawArrays( gl.TRIANGLES, 36, NumVertices );
 }
@@ -332,7 +299,7 @@ function drawTargetShadow() {
     var instanceMatrix = mult( translate( 0.0, 0.0, 0.0 ), s);
 
     var t = mult(modelViewMatrix, instanceMatrix);
-    gl.uniformMatrix4fv( modelViewMatrixLoc, false, flatten(t) );
+    sendMatrices(t);
     
     // Disable color attribute to draw shadow in grey
     var vColor = gl.getAttribLocation(program, "aColor");
@@ -354,6 +321,13 @@ function drawObjectHeld() {
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
     gl.drawArrays(gl.TRIANGLES, 36, 36);
     popMatrix();
+}
+
+function sendMatrices(mv) {
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(mv));
+    var N = normalMatrix(mv, true); 
+    
+    gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(N));
 }
 
 function solveIK(targetX, targetY) {
@@ -419,6 +393,9 @@ function render() {
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
     modelViewMatrix = mat4();
+
+    modelViewMatrix = mult(modelViewMatrix, rotate(20, [1, 0, 0])); // Slight tilt down to see depth
+    modelViewMatrix = mult(modelViewMatrix, rotate(cameraAngle, [0, 1, 0])); // User rotation
 
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.base, [0, 1, 0]));
     base();
@@ -671,37 +648,67 @@ function configInput() {
         if (tsy) tsy.value = tY;
     });
 
-    // Slider inputs
-    var map = {
-        "slider1": "base", "slider2": "lowerArm", "slider3": "upperArm",
-        "gripperSlider": "gripper", "lowerFingerSlider": "lowerFinger", "upperFingerSlider": "upperFinger"
-    };
+    document.getElementById("slider1").oninput = function(event) {
+            theta.base = parseFloat(event.target.value);
+            render();
+        };
 
-    for (var id in map) {
-        var el = document.getElementById(id);
-        if (el) {
-            (function(key) {
-                el.oninput = function(e) { theta[key] = parseFloat(e.target.value); };
-            })(map[id]);
+        // Lower Arm Angle
+        document.getElementById("slider2").oninput = function(event) {
+            theta.lowerArm = parseFloat(event.target.value);
+            render();
+        };
+
+        // Upper Arm Angle
+        document.getElementById("slider3").oninput = function(event) {
+            theta.upperArm = parseFloat(event.target.value);
+            render();
+        };
+
+        // Gripper Rotation
+        document.getElementById("gripperSlider").oninput = function(event) {
+            theta.gripper = parseFloat(event.target.value);
+            render();
+        };
+
+        // Lower Finger
+        document.getElementById("lowerFingerSlider").oninput = function(event) {
+            theta.lowerFinger = parseFloat(event.target.value);
+            render();
+        };
+
+        // Upper Finger
+        document.getElementById("upperFingerSlider").oninput = function(event) {
+            theta.upperFinger = parseFloat(event.target.value);
+            render();
+        };
+
+        // 4. Target Position Sliders
+        document.getElementById("targetSlider").oninput = function(event) {
+            targetPosition[0] = parseFloat(event.target.value);
+            render(); // Optional: render immediately if you want to see shadow move
+        };
+
+        document.getElementById("targetSliderY").oninput = function(event) {
+            targetPosition[1] = parseFloat(event.target.value);
+            render();
+        };
+
+        // 5. Buttons
+        var runBtn = document.getElementById("runSequenceBtn");
+        if (runBtn) {
+            runBtn.onclick = function() { 
+                if(!isAnimating) runSequence(); 
+            };
+        }
+        
+        var resetBtn = document.getElementById("resetBtn");
+        if (resetBtn) {
+            resetBtn.onclick = function() { 
+                resetScene(); 
+            };
         }
     }
-
-    var ts = document.getElementById("targetSlider");
-    if (ts) ts.oninput = function(e) { targetPosition[0] = parseFloat(e.target.value); };
-    
-    var tsy = document.getElementById("targetSliderY");
-    if (tsy) tsy.oninput = function(e) { targetPosition[1] = parseFloat(e.target.value); };
-
-    var runBtn = document.getElementById("runSequenceBtn");
-    if (runBtn) runBtn.onclick = function() { if(!isAnimating) runSequence(); };
-    
-    var resetBtn = document.getElementById("resetBtn");
-    if (resetBtn) {
-        resetBtn.onclick = function() { 
-            resetScene(); 
-        };
-    }
-}
 
 window.addEventListener("keydown", function (event) {
     updateSliders();

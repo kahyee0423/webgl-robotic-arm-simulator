@@ -122,66 +122,67 @@ function getUIElement() {
     var upperSlider = document.getElementById("upperSlider");
     var gripperSlider = document.getElementById("gripperSlider");
     var lowerFingerSlider = document.getElementById("lowerFingerSlider");
+    var targetSlider = document.getElementById("targetSlider");
+    var targetSliderY = document.getElementById("targetSliderY");
+    var runBtn = document.getElementById("runSequenceBtn");
+    var resetBtn = document.getElementById("resetBtn");
 
     if (baseSlider) {
         baseSlider.oninput = function (event) {
-            theta.base = event.target.value;
+            theta.base = parseFloat(event.target.value);
             render();
         };
     }
 
     if (lowerSlider) {
         lowerSlider.oninput = function (event) {
-            theta.lowerArm = event.target.value;
+            theta.lowerArm = parseFloat(event.target.value);
             render();
         };
     }
 
     if (upperSlider) {
         upperSlider.oninput = function (event) {
-            theta.upperArm = event.target.value;
+            theta.upperArm = parseFloat(event.target.value);
             render();
         };
     }
 
     if (gripperSlider) {
         gripperSlider.oninput = function (event) {
-            theta.gripper = event.target.value;
+            theta.gripper = parseFloat(event.target.value);
             render();
         };
     }
 
     if (lowerFingerSlider) {
         lowerFingerSlider.oninput = function (event) {
-            theta.lowerFinger = event.target.value;
+            theta.lowerFinger = parseFloat(event.target.value);
             render();
         };
     }
 
     if (upperFingerSlider) {
         upperFingerSlider.oninput = function (event) {
-            theta.upperFinger = event.target.value;
+            theta.upperFinger = parseFloat(event.target.value);
             render();
         };
     }
 
-    var targetSlider = document.getElementById("targetSlider");
     if (targetSlider) {
         targetSlider.oninput = function (event) {
-            targetPosition[0] = event.target.value;
+            targetPosition[0] = parseFloat(event.target.value);
             render();
         };
     }
 
-    var targetSliderY = document.getElementById("targetSliderY");
     if (targetSliderY) {
         targetSliderY.oninput = function (event) {
-            targetPosition[1] = event.target.value;
+            targetPosition[1] = parseFloat(event.target.value);
             render();
         };
     }
 
-    var runBtn = document.getElementById("runSequenceBtn");
     if (runBtn) {
         runBtn.onclick = function () {
             if (!isAnimating) {
@@ -584,6 +585,10 @@ function resetScene() {
 function runSequence() {
     isAnimating = true;
 
+    document.getElementById("targetSlider").disabled = true;
+    document.getElementById("targetSliderY").disabled = true;
+    document.getElementById("resetBtn").disabled = true;
+
     // Targeted Keyframes
     // Object is at (14, -2, 0).
 
@@ -641,6 +646,9 @@ function runSequence() {
     function playStep() {
         if (currentStep >= keyframes.length) {
             isAnimating = false;
+            document.getElementById("targetSlider").disabled = false;
+            document.getElementById("targetSliderY").disabled = false;
+            document.getElementById("resetBtn").disabled = false;
             return;
         }
 
@@ -725,3 +733,82 @@ function updateSliders() {
     if (document.getElementById("lowerFingerSlider")) document.getElementById("lowerFingerSlider").value = theta.lowerFinger;
     if (document.getElementById("upperFingerSlider")) document.getElementById("upperFingerSlider").value = theta.upperFinger;
 }
+
+window.addEventListener("keydown", function (event) {
+    updateSliders();
+    switch (event.key) {
+        case "a": // Base rotate left
+        case "A":
+            if (theta.base < 180) {
+                theta.base += 1;
+            }
+            break;
+        case "d": // Base rotate right
+        case "D":
+            if (theta.base > -180) {
+                theta.base -= 1;
+            }
+            break;
+        case "w": // Lower arm up
+        case "W":
+            if (theta.lowerArm < 90) {
+                theta.lowerArm += 1;
+            }
+            break;
+        case "s": // Lower arm down
+        case "S":
+            if (theta.lowerArm > -90) {
+                theta.lowerArm -= 1;
+            }
+            break;
+        case "q": // Upper arm up
+        case "Q":
+            if (theta.upperArm > -90) {
+                theta.upperArm -= 1;
+            }
+            break;
+        case "e": // Upper arm down
+        case "E":
+            if (theta.upperArm < 90) {
+                theta.upperArm += 1;
+            }
+            break;
+        case "j": // Gripper rotate left
+        case "J":
+            if (theta.gripper < 180) {
+                theta.gripper += 1;
+            }
+            break;
+        case "l": // Gripper rotate right
+        case "L":
+            if (theta.gripper > -180) {
+                theta.gripper -= 1;
+            }
+            break;
+        case "u": // Open lower finger
+        case "U":
+            if (theta.lowerFinger > -90){
+                theta.lowerFinger -= 1;
+            }
+            break;
+        case "i": // Close lower finger
+        case "I":
+            if (theta.lowerFinger < -15){
+                theta.lowerFinger += 1;
+            }
+            break;
+        case "o": // Open upper finger
+        case "O":
+            if (theta.upperFinger > 0) {
+                theta.upperFinger -= 1;
+            }
+            break;
+        case "p": // Close upper finger
+        case "P":
+            if (theta.upperFinger < 25) {
+                theta.upperFinger += 1;
+            }
+            break;
+    }
+    render();
+});

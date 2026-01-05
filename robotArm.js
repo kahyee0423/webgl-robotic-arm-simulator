@@ -511,14 +511,17 @@ function toggleAnimation() {
     isAnimating = !isAnimating;
 
     var stopBtn = document.getElementById("stopBtn");
+    var resetBtn = document.getElementById("resetBtn");
 
     if (isAnimating) {
         // RESUME
         if (stopBtn) stopBtn.innerText = "Stop";
+        if (resetBtn) resetBtn.disabled = true;
         playStep(); // Continue from where we left off
     } else {
         // PAUSE
         if (stopBtn) stopBtn.innerText = "Continue";
+        if (resetBtn) resetBtn.disabled = false;
         // Loop will stop automatically in animate()
     }
 }

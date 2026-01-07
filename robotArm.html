@@ -1,134 +1,72 @@
 <!doctype html>
 <html>
-  <meta charset="UTF-8" />
-  <title>Robotic Arm - Digital Twin</title>
-  <link rel="stylesheet" type="text/css" href="style.css" />
-  <body>
-    <div class="main-container">
-      <div class="control-panel">
-        <h2>Robotic Arm Controls</h2>
-        <div class="section">
-          <h3>Joint Control</h3>
-          <div>
-            Body Angle 
-            <input
-              id="slider1"
-              type="range"
-              min="-180"
-              max="180"
-              step="10"
-              value="0"
-            />
-             </div><br />
+<meta charset="UTF-8" />
+<title>Robotic Arm - Digital Twin</title>
+<link rel="stylesheet" type="text/css" href="style.css" />
 
-          <div>
-            Lower Arm Angle 
-            <input
-              id="slider2"
-              type="range"
-              min="-180"
-              max="180"
-              step="10"
-              value="0"
-            />
-             </div
-          ><br />
+<body>
+  <div class="main-container">
+    <div class="control-panel">
+      <h2>Robotic Arm Controls</h2>
+      <div class="section">
+        <h3>Joint Control</h3>
+        <label>Base Rotation</label>
+          <input type="range" id="slider1" min="-180" max="180" step="10" value="0" />
 
-          <div>
-            Upper Arm Angle 
-            <input
-              id="slider3"
-              type="range"
-              min="-180"
-              max="180"
-              step="10"
-              value="0"
-            />
-           </div
-          ><br />
-        </div>
+        <label>Lower Arm</label>
+          <input type="range" id="slider2" min="-180" max="180" step="10" value="0" />
 
-        <div class="section">
-          <h3>Gripper Control</h3>
-          <label>Gripper Rotate</label>
-          <input
-            type="range"
-            id="gripperSlider"
-            min="-180"
-            max="180"
-            step="1"
-            value="0"
-          />
-
-          <label>Lower Finger</label>
-          <input
-            type="range"
-            id="lowerFingerSlider"
-            min="-90"
-            max="0"
-            step="1"
-            value="-30"
-          />
-
-          <label>Upper Finger</label>
-          <input
-            type="range"
-            id="upperFingerSlider"
-            min="0"
-            max="90"
-            step="1"
-            value="15"
-          />
-        </div>
-
-        <div class="section">
-          <h3>Target Position</h3>
-          <label>Target X</label>
-          <input
-            type="range"
-            id="targetSlider"
-            min="-20"
-            max="20"
-            step="0.5"
-            value="-14"
-          />
-          <label>Target Y</label>
-          <input
-            type="range"
-            id="targetSliderY"
-            min="-10"
-            max="20"
-            step="0.5"
-            value="-2"
-          />
-        </div>
-        <div class="button-group">
-          <button id="runSequenceBtn">Run Sequence</button>
-          <button id="resetBtn">Reset</button>
-        </div>
-        <div class="keyboard-hint">
-          <b>Keyboard Controls:</b><br />
-          A → Rotate Base Left<br />
-          D → Rotate Base Right<br />
-          W → Lower Arm Up<br />
-          S → Lower Arm Down<br />
-          Q → Upper Arm Up<br />
-          E → Upper Arm Down<br />
-          J → Rotate Gripper Arm Left<br />
-          L → Rotate Gripper Arm Right<br />
-          U → Oper Lower Finger<br />
-          I → Close Lower Finger<br />
-          O → Open Upper Finger<br />
-          P → Close Upper Finger
-        </div>
+        <label>Upper Arm</label>
+          <input type="range" id="slider3" min="-180" max="180" step="10" value="0" />
       </div>
-      <div class="canvas-wrapper">
-        <div class="canvas-title">CPC354 Assignment 2 - Group 5 (Elevra)</div>
-        <canvas id="gl-canvas" width="512" height="512"> </canvas>
+
+      <div class="section">
+        <h3>Gripper Control</h3>
+        <label>Gripper Rotate</label>
+        <input type="range" id="gripperSlider" min="-180" max="180" step="1" value="0" />
+
+        <label>Lower Finger</label>
+        <input type="range" id="lowerFingerSlider" min="-90" max="-15" step="1" value="-30" />
+
+        <label>Upper Finger</label>
+        <input type="range" id="upperFingerSlider" min="0" max="35" step="1" value="15" />
+      </div>
+
+      <div class="section">
+        <h3>Target Position</h3>
+        <label>Target X</label>
+        <input type="range" id="targetSlider" min="-20" max="20" step="0.5" value="-14" />
+        <label>Target Y</label>
+        <input type="range" id="targetSliderY" min="-10" max="20" step="0.5" value="-2" />
+      </div>
+      <div class="button-group">
+        <button id="runSequenceBtn">Run Sequence</button>
+        <button id="stopBtn">Stop</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+      <div class="keyboard-hint">
+        <b>Keyboard Controls:</b><br />
+        A → Rotate Base Left<br />
+        D → Rotate Base Right<br />
+        W → Lower Arm Up<br />
+        S → Lower Arm Down<br />
+        Q → Upper Arm Up<br />
+        E → Upper Arm Down<br />
+        J → Rotate Gripper Arm Left<br />
+        L → Rotate Gripper Arm Right<br />
+        U → Oper Lower Finger<br />
+        I → Close Lower Finger<br />
+        O → Open Upper Finger<br />
+        P → Close Upper Finger
       </div>
     </div>
+    <div class="canvas-wrapper">
+      <div class="canvas-title">CPC354 Assignment 2 - Group 5 (Elevra)</div>
+      <canvas id="gl-canvas" width="512" height="512"> </canvas>
+    </div>
+  </div>
 
-    <script id="vertex-shader" type="x-shader/x-vertex">
+  <script id="vertex-shader" type="x-shader/x-vertex">
       #version 300 es
 
       in vec4 aPosition;
@@ -157,7 +95,7 @@
       }
       </script>
 
-    <script id="fragment-shader" type="x-shader/x-fragment">
+  <script id="fragment-shader" type="x-shader/x-fragment">
         #version 300 es
 
         precision mediump float;
@@ -202,9 +140,10 @@
         }
     </script>
 
-    <script src="Common/initShaders.js"></script>
-    <script src="Common/MVnew.js"></script>
-    <script src="robotArm.js"></script>
-    <link rel="stylesheet" type="text/css" href="style.css" />
-  </body>
+  <script src="Common/initShaders.js"></script>
+  <script src="Common/MVnew.js"></script>
+  <script src="robotArm.js"></script>
+  <link rel="stylesheet" type="text/css" href="style.css" />
+</body>
+
 </html>

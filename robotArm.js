@@ -38,8 +38,8 @@ var LOWER_ARM_HEIGHT = 6.0;
 var LOWER_ARM_WIDTH = 1.0;
 var UPPER_ARM_HEIGHT = 6.0;
 var UPPER_ARM_WIDTH = 1.0;
-var GRIPPER_PALM_WIDTH = 2.5;
-var GRIPPER_PALM_HEIGHT = 1.0;
+var GRIPPER_BASE_WIDTH = 2.5;
+var GRIPPER_BASE_HEIGHT = 1.0;
 var LOWER_FINGER_WIDTH = 0.5;
 var LOWER_FINGER_HEIGHT = 1.5;
 var UPPER_FINGER_WIDTH = 0.5;
@@ -260,8 +260,8 @@ function upperArm() {
 }
 
 function drawGripper() {
-    var s = scale(GRIPPER_PALM_WIDTH, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH);
-    var instanceMatrix = mult(translate(0.0, 0.5 * GRIPPER_PALM_HEIGHT, 0.0), s);
+    var s = scale(GRIPPER_BASE_WIDTH, GRIPPER_BASE_HEIGHT, GRIPPER_BASE_WIDTH);
+    var instanceMatrix = mult(translate(0.0, 0.5 * GRIPPER_BASE_HEIGHT, 0.0), s);
 
     var t = mult(modelViewMatrix, instanceMatrix);
     sendMatrices(t);
@@ -421,7 +421,7 @@ function render() {
     pushMatrix();
 
     // 5. Left Finger
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH / -2));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_BASE_HEIGHT, GRIPPER_BASE_WIDTH / -2));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerFinger, [-1, 0, 0])); // Rotate Left Finger
     drawLowerFinger();
 
@@ -433,7 +433,7 @@ function render() {
     popMatrix(); // Restore to Gripper Base
     pushMatrix();
 
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH / 2));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_BASE_HEIGHT, GRIPPER_BASE_WIDTH / 2));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerFinger, [1, 0, 0])); // Rotate Right Finger
     drawLowerFinger();
 

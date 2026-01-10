@@ -38,8 +38,8 @@ var LOWER_ARM_HEIGHT = 6.0;
 var LOWER_ARM_WIDTH = 1.0;
 var UPPER_ARM_HEIGHT = 6.0;
 var UPPER_ARM_WIDTH = 1.0;
-var GRIPPER_PALM_WIDTH = 2.5;
-var GRIPPER_PALM_HEIGHT = 1.0;
+var GRIPPER_BASE_WIDTH = 2.5;
+var GRIPPER_BASE_HEIGHT = 1.0;
 var LOWER_FINGER_WIDTH = 0.5;
 var LOWER_FINGER_HEIGHT = 1.5;
 var UPPER_FINGER_WIDTH = 0.5;
@@ -71,7 +71,7 @@ var vertexColors = [
 
 // Object parameters
 var objectInfo = {
-    position: vec3(10.0, -2.0, 0.0), // Moved closer so arm can reach
+    position: vec3(11.9, -2.0, 0.0), // Moved closer so arm can reach
     isHeld: false,
     width: 2.0,
     height: 2.0,
@@ -126,7 +126,7 @@ window.onload = function init() {
     gl.enableVertexAttribArray(colorLoc);
 
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
-    projectionMatrix = ortho(-20, 20, -10, 30, -20, 20);
+    projectionMatrix = ortho(-24, 24, -6, 24, -20, 20);
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
     normalMatrixLoc = gl.getUniformLocation(program, "uNormalMatrix");
 
@@ -260,8 +260,8 @@ function upperArm() {
 }
 
 function drawGripper() {
-    var s = scale(GRIPPER_PALM_WIDTH, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH);
-    var instanceMatrix = mult(translate(0.0, 0.5 * GRIPPER_PALM_HEIGHT, 0.0), s);
+    var s = scale(GRIPPER_BASE_WIDTH, GRIPPER_BASE_HEIGHT, GRIPPER_BASE_WIDTH);
+    var instanceMatrix = mult(translate(0.0, 0.5 * GRIPPER_BASE_HEIGHT, 0.0), s);
 
     var t = mult(modelViewMatrix, instanceMatrix);
     sendMatrices(t);
@@ -421,7 +421,7 @@ function render() {
     pushMatrix();
 
     // 5. Left Finger
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH / -2));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_BASE_HEIGHT, GRIPPER_BASE_WIDTH / -2));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerFinger, [-1, 0, 0])); // Rotate Left Finger
     drawLowerFinger();
 
@@ -433,7 +433,7 @@ function render() {
     popMatrix(); // Restore to Gripper Base
     pushMatrix();
 
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH / 2));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_BASE_HEIGHT, GRIPPER_BASE_WIDTH / 2));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerFinger, [1, 0, 0])); // Rotate Right Finger
     drawLowerFinger();
 
@@ -480,7 +480,7 @@ function resetScene() {
     if (stopBtn) stopBtn.innerText = "Stop";
 
     // 1. Reset Object to starting position (Right side)
-    objectInfo.position = vec3(10.0, -2.0, 0.0);
+    objectInfo.position = vec3(11.9, -2.0, 0.0);
     objectInfo.isHeld = false;
 
     // 2. Reset Target/Shadow to default drop position (Left side)
@@ -537,13 +537,13 @@ function runSequence() {
     // Object is at (14, -2, 0).
 
     // Reset Object Position and State ensuring it starts at the beginning
-    objectInfo.position = vec3(10.0, -2.0, 0.0);
+    objectInfo.position = vec3(11.9, -2.0, 0.0);
     objectInfo.isHeld = false;
 
     // --- CALCULATE KEYFRAMES USING IK ---
 
     // 1. Pickup Coordinates (Right Side, Fixed at x=10)
-    var pickX = 10.0;
+    var pickX = 11.9;
     var pickY = -2.0;
 
     // Approach height (Hover)

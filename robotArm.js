@@ -223,6 +223,9 @@ function popMatrix() {
 }
 
 function updateNormalMatrix() {
+    // Normal Matrix is 3x3 Upper Left of MV. 
+    // For uniform scaling, just taking upper 3x3 is sufficient.
+    // For non-uniform scaling, we need inverse transpose, but let's keep it simple for this assignment.
     var N = mat3();
     for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) N[i][j] = modelViewMatrix[i][j];
     gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(N));
@@ -404,7 +407,7 @@ function render() {
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerArm, [0, 0, 1]));
     lowerArm();
 
-    // Upper Arm
+    // 3. Upper Arm
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT, 0.0));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.upperArm, [0, 0, 1]));
     upperArm();
@@ -417,7 +420,7 @@ function render() {
     // Save Gripper Base Position
     pushMatrix();
 
-    //Left Finger
+    // 5. Left Finger
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_PALM_HEIGHT, GRIPPER_PALM_WIDTH / -2));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerFinger, [-1, 0, 0])); // Rotate Left Finger
     drawLowerFinger();
@@ -426,7 +429,7 @@ function render() {
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.upperFinger, [-1, 0, 0]));
     drawUpperFinger();
 
-    //Right Finger
+    // 6. Right Finger
     popMatrix(); // Restore to Gripper Base
     pushMatrix();
 
@@ -440,7 +443,7 @@ function render() {
 
     popMatrix(); // Restore to Gripper Base
 
-    // Held Object
+    // 7. Held Object
     if (objectInfo.isHeld) {
         pushMatrix();
         modelViewMatrix = mult(modelViewMatrix, translate(0.0, 2.5, 0.0)); // Center in hand
@@ -448,16 +451,17 @@ function render() {
         popMatrix();
     }
 
-    // World Object (if not held)
+    // 8. World Object (if not held)
     if (!objectInfo.isHeld) {
         pushMatrix();
         modelViewMatrix = mat4();
+        // Adjust Y to sit on floor: -2 + 1 = -1
         modelViewMatrix = mult(modelViewMatrix, translate(objectInfo.position[0], objectInfo.position[1] + objectInfo.height / 2, objectInfo.position[2]));
         drawObject();
         popMatrix();
     }
 
-    // Target Shadow
+    // 9. Target Shadow
     pushMatrix();
     modelViewMatrix = mat4();
     modelViewMatrix = mult(modelViewMatrix, translate(targetPosition[0], targetPosition[1] - 1.0, targetPosition[2]));
@@ -476,19 +480,19 @@ function resetScene() {
     if (stopBtn) stopBtn.innerText = "Stop";
 
     // 1. Reset Object to starting position (Right side)
-    objectInfo.position = vec3(14.0, -2.0, 0.0);
+    objectInfo.position = vec3(10.0, -2.0, 0.0);
     objectInfo.isHeld = false;
 
     // 2. Reset Target/Shadow to default drop position (Left side)
-    targetPosition = vec3(-14.0, -2.0, 0.0);
-    
+    targetPosition = vec3(-10.0, -2.0, 0.0);
+
     // Update Target Sliders in HTML to match
     var ts = document.getElementById("targetSlider");
     if (ts) ts.value = -14.0;
     var tsy = document.getElementById("targetSliderY");
     if (tsy) tsy.value = -2.0;
 
-    // Reset Arm to Home position
+    // 3. Reset Arm to Home position
     theta = {
         base: 0,
         lowerArm: 0,
@@ -498,9 +502,9 @@ function resetScene() {
         upperFinger: 15,
     };
 
-    // Update Arm Sliders and Draw
+    // 4. Update Arm Sliders and Draw
     updateSliders();
-    render(); 
+    render(); // <--- CRITICAL: Forces visual update immediately
 }
 
 function toggleAnimation() {
@@ -725,23 +729,29 @@ function configInput() {
         render();
     };
 
-        // 4. Target Position Sliders
-        document.getElementById("targetSlider").oninput = function(event) {
-            targetPosition[0] = parseFloat(event.target.value);
-            render(); // Optional: render immediately if you want to see shadow move
-        };
+    // 4. Target Position Sliders
+    document.getElementById("targetSlider").oninput = function (event) {
+        targetPosition[0] = parseFloat(event.target.value);
+        render(); // Optional: render immediately if you want to see shadow move
+    };
 
     document.getElementById("targetSliderY").oninput = function (event) {
         targetPosition[1] = parseFloat(event.target.value);
         render();
     };
 
-        // 5. Buttons
-        var runBtn = document.getElementById("runSequenceBtn");
-        if (runBtn) {
-            runBtn.onclick = function() { 
-                if(!isAnimating) runSequence(); 
-            };
+    // 5. Buttons
+    var runBtn = document.getElementById("runSequenceBtn");
+    if (runBtn) {
+        runBtn.onclick = function () {
+            if (!isAnimating) runSequence();
+        };
+    }
+
+    var stopBtn = document.getElementById("stopBtn");
+    if (stopBtn) {
+        stopBtn.onclick = function () {
+            toggleAnimation();
         }
     }
 

@@ -407,20 +407,19 @@ function render() {
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerArm, [0, 0, 1]));
     lowerArm();
 
-    // 3. Upper Arm
+    // Upper Arm
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT, 0.0));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.upperArm, [0, 0, 1]));
     upperArm();
 
-    // 4. Gripper Base
-    // CHANGED: Subtracting 1.0 from the height lowers the gripper relative to the arm
+    // Gripper Base
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT - 1.0, 0.0));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.gripper, [0, 1, 0]));
     drawGripper();
     // Save Gripper Base Position
     pushMatrix();
 
-    // 5. Left Finger
+    // Left Finger
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_BASE_HEIGHT, GRIPPER_BASE_WIDTH / -2));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerFinger, [-1, 0, 0])); // Rotate Left Finger
     drawLowerFinger();
@@ -429,7 +428,7 @@ function render() {
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.upperFinger, [-1, 0, 0]));
     drawUpperFinger();
 
-    // 6. Right Finger
+    // Right Finger
     popMatrix(); // Restore to Gripper Base
     pushMatrix();
 
@@ -443,7 +442,7 @@ function render() {
 
     popMatrix(); // Restore to Gripper Base
 
-    // 7. Held Object
+    // Held Object
     if (objectInfo.isHeld) {
         pushMatrix();
         modelViewMatrix = mult(modelViewMatrix, translate(0.0, 2.5, 0.0)); // Center in hand
@@ -451,7 +450,7 @@ function render() {
         popMatrix();
     }
 
-    // 8. World Object (if not held)
+    // World Object (if not held)
     if (!objectInfo.isHeld) {
         pushMatrix();
         modelViewMatrix = mat4();
@@ -479,11 +478,11 @@ function resetScene() {
     var stopBtn = document.getElementById("stopBtn");
     if (stopBtn) stopBtn.innerText = "Stop";
 
-    // 1. Reset Object to starting position (Right side)
+    // Reset Object to starting position (Right side)
     objectInfo.position = vec3(11.9, -2.0, 0.0);
     objectInfo.isHeld = false;
 
-    // 2. Reset Target/Shadow to default drop position (Left side)
+    // Reset Target/Shadow to default drop position (Left side)
     targetPosition = vec3(-10.0, -2.0, 0.0);
 
     // Update Target Sliders in HTML to match
@@ -492,7 +491,7 @@ function resetScene() {
     var tsy = document.getElementById("targetSliderY");
     if (tsy) tsy.value = -2.0;
 
-    // 3. Reset Arm to Home position
+    // Reset Arm to Home position
     theta = {
         base: 0,
         lowerArm: 0,
@@ -502,9 +501,9 @@ function resetScene() {
         upperFinger: 15,
     };
 
-    // 4. Update Arm Sliders and Draw
+    // Update Arm Sliders and Draw
     updateSliders();
-    render(); // <--- CRITICAL: Forces visual update immediately
+    render(); 
 }
 
 function toggleAnimation() {
@@ -729,10 +728,10 @@ function configInput() {
         render();
     };
 
-    // 4. Target Position Sliders
+    // Target Position Sliders
     document.getElementById("targetSlider").oninput = function (event) {
         targetPosition[0] = parseFloat(event.target.value);
-        render(); // Optional: render immediately if you want to see shadow move
+        render(); 
     };
 
     document.getElementById("targetSliderY").oninput = function (event) {
@@ -740,7 +739,7 @@ function configInput() {
         render();
     };
 
-    // 5. Buttons
+    // Buttons
     var runBtn = document.getElementById("runSequenceBtn");
     if (runBtn) {
         runBtn.onclick = function () {

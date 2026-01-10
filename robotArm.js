@@ -223,9 +223,6 @@ function popMatrix() {
 }
 
 function updateNormalMatrix() {
-    // Normal Matrix is 3x3 Upper Left of MV. 
-    // For uniform scaling, just taking upper 3x3 is sufficient.
-    // For non-uniform scaling, we need inverse transpose, but let's keep it simple for this assignment.
     var N = mat3();
     for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) N[i][j] = modelViewMatrix[i][j];
     gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(N));

@@ -103,6 +103,23 @@ input:focus {
     outline: none;
 }
 
+.slider-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slider-container input[type="range"] {
+  flex: 1;
+}
+
+.slider-label {
+  width: 35px;
+  text-align: center;
+  font-size: 14px;
+}
+
+
 .button-group {
     display: flex;
     justify-content: space-between;

@@ -10,14 +10,26 @@
       <h2>Robotic Arm Controls</h2>
       <div class="section">
         <h3>Joint Control</h3>
-        <label>Base Rotation</label>
-        <input type="range" id="slider1" min="-180" max="180" step="10" value="0" />
+         <label>Base Rotation</label>
+          <div class="slider-container">
+            <span class="slider-label">0°</span>
+            <input type="range" id="slider1" min="0" max="180" step="10" value="0" />
+            <span class="slider-label">180°</span>
+          </div>
 
         <label>Lower Arm</label>
-        <input type="range" id="slider2" min="-180" max="180" step="10" value="0" />
+        <div class="slider-container">
+            <span class="slider-label">0°</span>
+            <input type="range" id="slider2" min="-180" max="180" step="10" value="0" />
+            <span class="slider-label">180°</span>
+        </div>
 
         <label>Upper Arm</label>
-        <input type="range" id="slider3" min="-180" max="180" step="10" value="0" />
+        <div class="slider-container">
+          <span class="slider-label">0°</span>
+          <input type="range" id="slider3" min="0" max="180" step="10" value="0" />
+          <span class="slider-label">180°</span>
+        </div>
       </div>
 
       <div class="section">

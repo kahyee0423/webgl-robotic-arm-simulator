@@ -71,7 +71,7 @@ var vertexColors = [
 
 // Object parameters
 var objectInfo = {
-    position: vec3(10.0, -2.0, 0.0), // Moved closer so arm can reach
+    position: vec3(11.9, -2.0, 0.0), // Moved closer so arm can reach
     isHeld: false,
     width: 2.0,
     height: 2.0,
@@ -126,7 +126,7 @@ window.onload = function init() {
     gl.enableVertexAttribArray(colorLoc);
 
     modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
-    projectionMatrix = ortho(-20, 20, -10, 30, -20, 20);
+    projectionMatrix = ortho(-24, 24, -6, 24, -20, 20);
     projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
     normalMatrixLoc = gl.getUniformLocation(program, "uNormalMatrix");
 
@@ -223,9 +223,6 @@ function popMatrix() {
 }
 
 function updateNormalMatrix() {
-    // Normal Matrix is 3x3 Upper Left of MV. 
-    // For uniform scaling, just taking upper 3x3 is sufficient.
-    // For non-uniform scaling, we need inverse transpose, but let's keep it simple for this assignment.
     var N = mat3();
     for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) N[i][j] = modelViewMatrix[i][j];
     gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(N));
@@ -408,20 +405,19 @@ function render() {
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerArm, [0, 0, 1]));
     lowerArm();
 
-    // 3. Upper Arm
+    // Upper Arm
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, LOWER_ARM_HEIGHT, 0.0));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.upperArm, [0, 0, 1]));
     upperArm();
 
-    // 4. Gripper Base
-    // CHANGED: Subtracting 1.0 from the height lowers the gripper relative to the arm
+    // Gripper Base
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT - 1.0, 0.0));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.gripper, [0, 1, 0]));
     drawGripper();
     // Save Gripper Base Position
     pushMatrix();
 
-    // 5. Left Finger
+    // Left Finger
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, GRIPPER_BASE_HEIGHT, GRIPPER_BASE_WIDTH / -2));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.lowerFinger, [-1, 0, 0])); // Rotate Left Finger
     drawLowerFinger();
@@ -430,7 +426,7 @@ function render() {
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.upperFinger, [-1, 0, 0]));
     drawUpperFinger();
 
-    // 6. Right Finger
+    // Right Finger
     popMatrix(); // Restore to Gripper Base
     pushMatrix();
 
@@ -444,7 +440,7 @@ function render() {
 
     popMatrix(); // Restore to Gripper Base
 
-    // 7. Held Object
+    // Held Object
     if (objectInfo.isHeld) {
         pushMatrix();
         modelViewMatrix = mult(modelViewMatrix, translate(0.0, 2.5, 0.0)); // Center in hand
@@ -452,7 +448,7 @@ function render() {
         popMatrix();
     }
 
-    // 8. World Object (if not held)
+    // World Object (if not held)
     if (!objectInfo.isHeld) {
         pushMatrix();
         modelViewMatrix = mat4();
@@ -480,11 +476,11 @@ function resetScene() {
     var stopBtn = document.getElementById("stopBtn");
     if (stopBtn) stopBtn.innerText = "Stop";
 
-    // 1. Reset Object to starting position (Right side)
-    objectInfo.position = vec3(10.0, -2.0, 0.0);
+    // Reset Object to starting position (Right side)
+    objectInfo.position = vec3(11.9, -2.0, 0.0);
     objectInfo.isHeld = false;
 
-    // 2. Reset Target/Shadow to default drop position (Left side)
+    // Reset Target/Shadow to default drop position (Left side)
     targetPosition = vec3(-10.0, -2.0, 0.0);
 
     // Update Target Sliders in HTML to match
@@ -493,7 +489,7 @@ function resetScene() {
     var tsy = document.getElementById("targetSliderY");
     if (tsy) tsy.value = -2.0;
 
-    // 3. Reset Arm to Home position
+    // Reset Arm to Home position
     theta = {
         base: 0,
         lowerArm: 0,
@@ -503,9 +499,9 @@ function resetScene() {
         upperFinger: 15,
     };
 
-    // 4. Update Arm Sliders and Draw
+    // Update Arm Sliders and Draw
     updateSliders();
-    render(); // <--- CRITICAL: Forces visual update immediately
+    render(); 
 }
 
 function toggleAnimation() {
@@ -538,13 +534,13 @@ function runSequence() {
     // Object is at (14, -2, 0).
 
     // Reset Object Position and State ensuring it starts at the beginning
-    objectInfo.position = vec3(10.0, -2.0, 0.0);
+    objectInfo.position = vec3(11.9, -2.0, 0.0);
     objectInfo.isHeld = false;
 
     // --- CALCULATE KEYFRAMES USING IK ---
 
     // 1. Pickup Coordinates (Right Side, Fixed at x=10)
-    var pickX = 10.0;
+    var pickX = 11.9;
     var pickY = -2.0;
 
     // Approach height (Hover)
@@ -730,10 +726,10 @@ function configInput() {
         render();
     };
 
-    // 4. Target Position Sliders
+    // Target Position Sliders
     document.getElementById("targetSlider").oninput = function (event) {
         targetPosition[0] = parseFloat(event.target.value);
-        render(); // Optional: render immediately if you want to see shadow move
+        render(); 
     };
 
     document.getElementById("targetSliderY").oninput = function (event) {
@@ -741,7 +737,7 @@ function configInput() {
         render();
     };
 
-    // 5. Buttons
+    // Buttons
     var runBtn = document.getElementById("runSequenceBtn");
     if (runBtn) {
         runBtn.onclick = function () {

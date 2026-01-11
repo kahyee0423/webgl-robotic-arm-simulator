@@ -353,7 +353,8 @@ function solveIK(targetX, targetY) {
     var r = Math.sqrt(dx * dx + dy * dy);
 
     // Reach Limitation
-    if (r > (L1 + L2)) r = L1 + L2 - 0.01;
+    if (r > (L1 + L2)) 
+        r = L1 + L2 - 0.01;
 
     // Law of Cosines for Elbow (Internal Angle)
     var cosElbow = (L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2);

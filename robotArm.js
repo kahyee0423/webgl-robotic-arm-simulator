@@ -332,7 +332,7 @@ function solveIK(targetX, targetY) {
     var L2 = 6.0;  // Upper Arm
 
     // Distance from Wrist joint to the Object Center (Vertical Grip)
-    var gripOffset = 6.5;
+    var gripOffset = 6.1;
 
     // Target for the Wrist Joint (not the object)
     var wristX = targetX;
@@ -435,7 +435,7 @@ function render() {
     // Held Object
     if (objectInfo.isHeld) {
         pushMatrix();
-        modelViewMatrix = mult(modelViewMatrix, translate(0.0, 5.8, 0.0)); // Center in hand
+        modelViewMatrix = mult(modelViewMatrix, translate(0.0, 6.1, 0.0)); // Center in hand
         drawObject();
         popMatrix();
     }
@@ -573,7 +573,7 @@ function runSequence() {
         { base: baseDrop, lowerArm: ikDrop.lower, upperArm: ikDrop.upper, gripper: ikDrop.gripper, lowerFinger: -5, upperFinger: 5, duration: 1500 },
 
         // 9. Release
-        { base: baseDrop, lowerArm: ikDrop.lower, upperArm: ikDrop.upper, gripper: ikDrop.gripper, lowerFinger: -30, upperFinger: 15, action: 2, duration: 1000 },
+        { base: baseDrop, lowerArm: ikDrop.lower, upperArm: ikDrop.upper, gripper: ikDrop.gripper, lowerFinger: -30, upperFinger: 15, action: 2, dropPosition: vec3(tX, tY, targetPosition[2]), duration: 1000 },
 
         // 10. Return Home
         { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 2500 }
@@ -634,7 +634,11 @@ function playStep() {
                 objectInfo.isHeld = true;
             } else if (target.action === 2) { // Release
                 objectInfo.isHeld = false;
-                objectInfo.position = vec3(targetPosition[0], targetPosition[1], targetPosition[2]);
+                if (target.dropPosition) {
+                    objectInfo.position = target.dropPosition;
+                } else {
+                    objectInfo.position = vec3(targetPosition[0], targetPosition[1], targetPosition[2]);
+                }
             }
 
             currentStep++;

@@ -311,10 +311,7 @@ function drawTargetShadow() {
 }
 
 function drawObjectHeld() {
-    // Drawn relative to gripper center
-    // Adjust position to be "between" fingers
     pushMatrix();
-    // Move "out" from the palm to align with fingertips
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, 2.5, 0.0));
     var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, objectInfo.height, objectInfo.depth));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
@@ -330,7 +327,7 @@ function sendMatrices(mv) {
 }
 
 function solveIK(targetX, targetY) {
-    // Lengths from your definitions
+    // Lengths
     var L1 = 6.0;  // Lower Arm
     var L2 = 6.0;  // Upper Arm
 
@@ -339,7 +336,6 @@ function solveIK(targetX, targetY) {
     var gripOffset = 2.5;
 
     // Target for the Wrist Joint (not the object)
-    // We want the wrist to be directly above the object
     var wristX = targetX;
     var wristY = targetY + gripOffset;
 
@@ -375,9 +371,6 @@ function solveIK(targetX, targetY) {
     var shoulderDeg = 90 - (shoulderRad * 180 / Math.PI);
 
     // Calculate Gripper Angle to keep it Vertical
-    // Global angle sum must be -90 (pointing down)
-    // shoulder + elbow + gripper = 0 (relative) -> geometric logic:
-    // We need the sum of joint angles to counteract rotations.
     var gripperDeg = 180 - (shoulderDeg + elbowDeg);
 
     return {
@@ -458,7 +451,7 @@ function render() {
         popMatrix();
     }
 
-    // 9. Target Shadow
+    // Target Shadow
     pushMatrix();
     modelViewMatrix = mat4();
     modelViewMatrix = mult(modelViewMatrix, translate(targetPosition[0], targetPosition[1] - 1.0, targetPosition[2]));
@@ -530,16 +523,12 @@ function runSequence() {
     document.getElementById("targetSliderY").disabled = true;
     document.getElementById("resetBtn").disabled = true;
 
-    // Targeted Keyframes
-    // Object is at (14, -2, 0).
-
     // Reset Object Position and State ensuring it starts at the beginning
     objectInfo.position = vec3(11.9, -2.0, 0.0);
     objectInfo.isHeld = false;
 
-    // --- CALCULATE KEYFRAMES USING IK ---
-
-    // 1. Pickup Coordinates (Right Side, Fixed at x=10)
+    // CALCULATE KEYFRAMES USING IK
+    // Pickup Coordinates (Right Side, Fixed at x=10)
     var pickX = 11.9;
     var pickY = -2.0;
 
@@ -549,15 +538,11 @@ function runSequence() {
     var ikPickApproach = solveIK(pickX, pickHoverY); // Hover above object
     var ikPick = solveIK(pickX, pickY);              // Grasp object
 
-    // 2. Drop Coordinates (User Defined Target)
+    // Drop Coordinates (User Defined Target)
     var tX = targetPosition[0];
     var tY = targetPosition[1];
     var dropHoverY = tY + 4.0;
 
-    // Base rotation logic: 
-    // If target is on Left (negative X), Base=180. If Right, Base=0.
-    // NOTE: solveIK assumes we are working in the plane of the arm (2D). 
-    // runSequence handles the base rotation to get the arm to that plane.
     var baseDrop = (tX >= 0) ? 0 : 180;
 
     var ikDropApproach = solveIK(tX, dropHoverY);
@@ -580,7 +565,6 @@ function runSequence() {
         { base: 0, lowerArm: ikPickApproach.lower, upperArm: ikPickApproach.upper, gripper: ikPickApproach.gripper, lowerFinger: -5, upperFinger: 5, duration: 1500 },
 
         // 6. Rotate Base to Target Side (Carry Pose - can be 'Home' or 'Hover')
-        // We'll transition directly to the "Drop Approach" angles but rotating the base first
         { base: baseDrop, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -5, upperFinger: 5, duration: 2500 },
 
         // 7. Approach Drop (Hover)
@@ -691,7 +675,6 @@ function configInput() {
         if (tsy) tsy.value = tY;
     });
 
-    //Base Rotation
     document.getElementById("slider1").oninput = function (event) {
         theta.base = parseFloat(event.target.value);
         render();

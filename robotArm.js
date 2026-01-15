@@ -691,6 +691,7 @@ function configInput() {
         if (tsy) tsy.value = tY;
     });
 
+    //Base Rotation
     document.getElementById("slider1").oninput = function (event) {
         theta.base = parseFloat(event.target.value);
         render();
@@ -775,13 +776,13 @@ window.addEventListener("keydown", function (event) {
                 theta.base -= 1;
             }
             break;
-        case "w": // Lower arm up
+        case "w": // Lower arm down
         case "W":
             if (theta.lowerArm < 90) {
                 theta.lowerArm += 1;
             }
             break;
-        case "s": // Lower arm down
+        case "s": // Lower arm up
         case "S":
             if (theta.lowerArm > -90) {
                 theta.lowerArm -= 1;

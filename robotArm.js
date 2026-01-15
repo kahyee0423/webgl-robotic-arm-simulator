@@ -411,7 +411,7 @@ function render() {
     upperArm();
 
     // Gripper Base
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT - 1.0, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT, 0.0));
     modelViewMatrix = mult(modelViewMatrix, rotate(theta.gripper, [0, 1, 0]));
     drawGripper();
     // Save Gripper Base Position

@@ -71,7 +71,7 @@ var vertexColors = [
 
 // Object parameters
 var objectInfo = {
-    position: vec3(11.9, -2.0, 0.0), // Moved closer so arm can reach
+    position: vec3(10.0, -2.0, 0.0), // Moved closer so arm can reach
     isHeld: false,
     width: 2.0,
     height: 2.0,
@@ -312,7 +312,7 @@ function drawTargetShadow() {
 
 function drawObjectHeld() {
     pushMatrix();
-    modelViewMatrix = mult(modelViewMatrix, translate(0.0, 2.5, 0.0));
+    modelViewMatrix = mult(modelViewMatrix, translate(0.0, 3.0, 0.0));
     var instanceMatrix = mult(modelViewMatrix, scalem(objectInfo.width, objectInfo.height, objectInfo.depth));
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(instanceMatrix));
     gl.drawArrays(gl.TRIANGLES, 36, 36);
@@ -332,8 +332,7 @@ function solveIK(targetX, targetY) {
     var L2 = 6.0;  // Upper Arm
 
     // Distance from Wrist joint to the Object Center (Vertical Grip)
-    // Palm(1.0) + FingerCenter(~1.5) = 2.5
-    var gripOffset = 2.5;
+    var gripOffset = 6.5;
 
     // Target for the Wrist Joint (not the object)
     var wristX = targetX;
@@ -346,7 +345,7 @@ function solveIK(targetX, targetY) {
     var r = Math.sqrt(dx * dx + dy * dy);
 
     // Reach Limitation
-    if (r > (L1 + L2)) 
+    if (r > (L1 + L2))
         r = L1 + L2 - 0.01;
 
     // Law of Cosines for Elbow (Internal Angle)
@@ -405,7 +404,7 @@ function render() {
 
     // Gripper Base
     modelViewMatrix = mult(modelViewMatrix, translate(0.0, UPPER_ARM_HEIGHT, 0.0));
-    modelViewMatrix = mult(modelViewMatrix, rotate(theta.gripper, [0, 1, 0]));
+    modelViewMatrix = mult(modelViewMatrix, rotate(theta.gripper, [0, 0, 1]));
     drawGripper();
     // Save Gripper Base Position
     pushMatrix();
@@ -436,7 +435,7 @@ function render() {
     // Held Object
     if (objectInfo.isHeld) {
         pushMatrix();
-        modelViewMatrix = mult(modelViewMatrix, translate(0.0, 2.5, 0.0)); // Center in hand
+        modelViewMatrix = mult(modelViewMatrix, translate(0.0, 5.8, 0.0)); // Center in hand
         drawObject();
         popMatrix();
     }
@@ -470,7 +469,7 @@ function resetScene() {
     if (stopBtn) stopBtn.innerText = "Stop";
 
     // Reset Object to starting position (Right side)
-    objectInfo.position = vec3(11.9, -2.0, 0.0);
+    objectInfo.position = vec3(10.0, -2.0, 0.0);
     objectInfo.isHeld = false;
 
     // Reset Target/Shadow to default drop position (Left side)
@@ -494,7 +493,7 @@ function resetScene() {
 
     // Update Arm Sliders and Draw
     updateSliders();
-    render(); 
+    render();
 }
 
 function toggleAnimation() {
@@ -524,12 +523,12 @@ function runSequence() {
     document.getElementById("resetBtn").disabled = true;
 
     // Reset Object Position and State ensuring it starts at the beginning
-    objectInfo.position = vec3(11.9, -2.0, 0.0);
+    objectInfo.position = vec3(10.0, -2.0, 0.0);
     objectInfo.isHeld = false;
 
     // CALCULATE KEYFRAMES USING IK
     // Pickup Coordinates (Right Side, Fixed at x=10)
-    var pickX = 11.9;
+    var pickX = 10.0;
     var pickY = -2.0;
 
     // Approach height (Hover)
@@ -667,12 +666,20 @@ function configInput() {
         var tX = (x / rect.width) * 40 - 20;
         var tY = 30 - (y / rect.height) * 40;
 
+        var maxReachY = 10.0;
+        var minFloorY = -2.0;
+
+        if (tY > maxReachY) tY = maxReachY; // Cap the height
+        if (tY < minFloorY) tY = minFloorY; // cannot go below floor
+
         targetPosition = vec3(tX, tY, 0.0);
 
         var ts = document.getElementById("targetSlider");
         if (ts) ts.value = tX;
         var tsy = document.getElementById("targetSliderY");
         if (tsy) tsy.value = tY;
+
+        render();
     });
 
     document.getElementById("slider1").oninput = function (event) {
@@ -713,10 +720,19 @@ function configInput() {
     // Target Position Sliders
     document.getElementById("targetSlider").oninput = function (event) {
         targetPosition[0] = parseFloat(event.target.value);
-        render(); 
+        render();
     };
 
     document.getElementById("targetSliderY").oninput = function (event) {
+        var val = parseFloat(event.target.value);
+
+        var maxReachY = 10.0;
+
+        if (val > maxReachY) {
+            val = maxReachY;
+            event.target.value = maxReachY; // Snap the slider handle back
+        }
+
         targetPosition[1] = parseFloat(event.target.value);
         render();
     };

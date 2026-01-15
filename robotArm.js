@@ -332,7 +332,7 @@ function solveIK(targetX, targetY) {
     var L2 = 6.0;  // Upper Arm
 
     // Distance from Wrist joint to the Object Center (Vertical Grip)
-    var gripOffset = 6.1;
+    var gripOffset = 6.5;
 
     // Target for the Wrist Joint (not the object)
     var wristX = targetX;
@@ -435,7 +435,7 @@ function render() {
     // Held Object
     if (objectInfo.isHeld) {
         pushMatrix();
-        modelViewMatrix = mult(modelViewMatrix, translate(0.0, 6.1, 0.0)); // Center in hand
+        modelViewMatrix = mult(modelViewMatrix, translate(0.0, 5.8, 0.0)); // Center in hand
         drawObject();
         popMatrix();
     }
@@ -526,7 +526,6 @@ function runSequence() {
     objectInfo.position = vec3(10.0, -2.0, 0.0);
     objectInfo.isHeld = false;
 
-    // CALCULATE KEYFRAMES USING IK
     // Pickup Coordinates (Right Side, Fixed at x=10)
     var pickX = 10.0;
     var pickY = -2.0;
@@ -548,34 +547,34 @@ function runSequence() {
     var ikDrop = solveIK(tX, tY);
 
     keyframes = [
-        // 1. Initial Home (0,0,0)
+        // Initial Home (0,0,0)
         { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 1000 },
 
-        // 2. Approach Pickup (Hover)
+        // Approach Pickup (Hover)
         { base: 0, lowerArm: ikPickApproach.lower, upperArm: ikPickApproach.upper, gripper: ikPickApproach.gripper, lowerFinger: -30, upperFinger: 15, duration: 2000 },
 
-        // 3. Descend to Pickup
+        // Descend to Pickup
         { base: 0, lowerArm: ikPick.lower, upperArm: ikPick.upper, gripper: ikPick.gripper, lowerFinger: -30, upperFinger: 15, duration: 1500 },
 
-        // 4. Grip
+        // Grip
         { base: 0, lowerArm: ikPick.lower, upperArm: ikPick.upper, gripper: ikPick.gripper, lowerFinger: -5, upperFinger: 5, action: 1, duration: 1000 },
 
-        // 5. Lift Object (Go back to Hover)
+        // Lift Object (Go back to Hover)
         { base: 0, lowerArm: ikPickApproach.lower, upperArm: ikPickApproach.upper, gripper: ikPickApproach.gripper, lowerFinger: -5, upperFinger: 5, duration: 1500 },
 
-        // 6. Rotate Base to Target Side (Carry Pose - can be 'Home' or 'Hover')
+        // Rotate Base to Target Side (Carry Pose - can be 'Home' or 'Hover')
         { base: baseDrop, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -5, upperFinger: 5, duration: 2500 },
 
-        // 7. Approach Drop (Hover)
+        // Approach Drop (Hover)
         { base: baseDrop, lowerArm: ikDropApproach.lower, upperArm: ikDropApproach.upper, gripper: ikDropApproach.gripper, lowerFinger: -5, upperFinger: 5, duration: 2000 },
 
-        // 8. Descend to Drop
+        // Descend to Drop
         { base: baseDrop, lowerArm: ikDrop.lower, upperArm: ikDrop.upper, gripper: ikDrop.gripper, lowerFinger: -5, upperFinger: 5, duration: 1500 },
 
-        // 9. Release
-        { base: baseDrop, lowerArm: ikDrop.lower, upperArm: ikDrop.upper, gripper: ikDrop.gripper, lowerFinger: -30, upperFinger: 15, action: 2, dropPosition: vec3(tX, tY, targetPosition[2]), duration: 1000 },
+        // Release
+        { base: baseDrop, lowerArm: ikDrop.lower, upperArm: ikDrop.upper, gripper: ikDrop.gripper, lowerFinger: -30, upperFinger: 15, action: 2, duration: 1000 },
 
-        // 10. Return Home
+        // Return Home
         { base: 0, lowerArm: 0, upperArm: 0, gripper: 0, lowerFinger: -30, upperFinger: 15, duration: 2500 }
     ];
 
@@ -634,11 +633,7 @@ function playStep() {
                 objectInfo.isHeld = true;
             } else if (target.action === 2) { // Release
                 objectInfo.isHeld = false;
-                if (target.dropPosition) {
-                    objectInfo.position = target.dropPosition;
-                } else {
-                    objectInfo.position = vec3(targetPosition[0], targetPosition[1], targetPosition[2]);
-                }
+                objectInfo.position = vec3(targetPosition[0], targetPosition[1], targetPosition[2]);
             }
 
             currentStep++;

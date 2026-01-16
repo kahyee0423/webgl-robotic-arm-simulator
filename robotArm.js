@@ -539,7 +539,7 @@ function runSequence() {
     // Drop Coordinates (User Defined Target)
     var tX = targetPosition[0];
     var tY = targetPosition[1];
-    var dropHoverY = tY + 4.0;
+    var dropHoverY = tY + 1.0;
 
     var baseDrop = (tX >= 0) ? 0 : 180;
 
